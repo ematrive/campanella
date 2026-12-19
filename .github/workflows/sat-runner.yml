@@ -1,0 +1,92 @@
+# OR-Tools CP-SAT solver (`sat_runner`) built as a single program without shared libraries, for
+# each platform of the app. It takes long (the whole OR-Tools library), so it runs only when this
+# file changes or by hand, and publishes the programs in the release `sat-runner-v<version>`:
+# the app's CI and release download them from there (scripts/fetch-sat-runner.mjs).
+name: sat_runner
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/sat-runner.yml]
+
+permissions:
+  contents: write
+
+env:
+  ORTOOLS_VERSION: "9.15"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            triple: x86_64-unknown-linux-gnu
+          - os: macos-latest
+            triple: aarch64-apple-darwin
+          - os: macos-15-intel
+            triple: x86_64-apple-darwin
+          - os: windows-latest
+            triple: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 300
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - name: Sorgenti di OR-Tools
+        shell: bash
+        run: git clone --depth 1 --branch "v$ORTOOLS_VERSION" https://github.com/google/or-tools.git ortools
+      # Only what CP-SAT needs: no third-party MIP/LP solvers, samples, tests or other languages.
+      - name: Configurazione
+        shell: bash
+        run: >
+          cmake -S ortools -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DBUILD_DEPS=ON
+          -DBUILD_SAMPLES=OFF -DBUILD_EXAMPLES=OFF -DBUILD_TESTING=OFF -DBUILD_CXX_SAMPLES=OFF
+          -DBUILD_CXX_EXAMPLES=OFF -DUSE_COINOR=OFF -DUSE_SCIP=OFF -DUSE_HIGHS=OFF -DUSE_GLPK=OFF
+          -DUSE_PDLP=OFF -DBUILD_MATH_OPT=OFF
+      - name: Compilazione di sat_runner
+        shell: bash
+        run: cmake --build build --config Release --target sat_runner --parallel 4
+      - name: Prova su un modello minimo
+        shell: bash
+        run: |
+          exe=$(find build -type f \( -name sat_runner -o -name sat_runner.exe \) | head -1)
+          echo "$exe"
+          ext=""; [[ "$exe" == *.exe ]] && ext=".exe"
+          mkdir -p out
+          cp "$exe" "out/sat_runner-${{ matrix.triple }}$ext"
+          printf 'variables { domain: [0, 1] }\nvariables { domain: [0, 1] }\nconstraints { linear { vars: [0, 1] coeffs: [1, 1] domain: [1, 1] } }\nobjective { vars: [0] coeffs: [1] }\n' > m.pb.txt
+          "out/sat_runner-${{ matrix.triple }}$ext" --input=m.pb.txt --output=r.txt --params=max_time_in_seconds:5 || true
+          cat r.txt
+          grep -q "status: OPTIMAL" r.txt
+          if [[ "$RUNNER_OS" == macOS ]]; then otool -L "$exe"; fi
+          if [[ "$RUNNER_OS" == Linux ]]; then ldd "$exe"; fi
+          ls -l out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sat_runner-${{ matrix.triple }}
+          path: out/*
+
+  publish:
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: out
+          merge-multiple: true
+      - name: Programma universale per Mac
+        run: |
+          lipo -create out/sat_runner-aarch64-apple-darwin out/sat_runner-x86_64-apple-darwin -output out/sat_runner-universal-apple-darwin
+          chmod +x out/sat_runner-*
+          lipo -info out/sat_runner-universal-apple-darwin
+          ls -l out
+      - name: Rilascio sat-runner-v${{ env.ORTOOLS_VERSION }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="sat-runner-v$ORTOOLS_VERSION"
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$tag" -R "$GITHUB_REPOSITORY" --title "sat_runner (OR-Tools $ORTOOLS_VERSION)" --notes "CP-SAT di OR-Tools $ORTOOLS_VERSION (Apache-2.0), compilato senza librerie condivise per l'app. Non è una versione di Campanella." --prerelease
+          gh release upload "$tag" out/sat_runner-* -R "$GITHUB_REPOSITORY" --clobber
