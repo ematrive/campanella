@@ -53,6 +53,14 @@ jobs:
           -DBUILD_SAMPLES=OFF -DBUILD_EXAMPLES=OFF -DBUILD_TESTING=OFF -DBUILD_CXX_SAMPLES=OFF
           -DBUILD_CXX_EXAMPLES=OFF -DUSE_COINOR=OFF -DUSE_SCIP=OFF -DUSE_HIGHS=OFF -DUSE_GLPK=OFF
          
+      # BZip2 has its own switch (OR-Tools' patch makes only the shared library): static too.
+      - name: BZip2 statica
+        shell: bash
+        run: |
+          f=build/_deps/bzip2-src/CMakeLists.txt
+          perl -pi -e 's/add_library\(BZip2 SHARED/add_library(BZip2 STATIC/' "$f"
+          grep -n "add_library(BZip2" "$f"
+          cmake -S ortools -B build
       - name: Compilazione di sat_runner
         shell: bash
         run: cmake --build build --config Release --target sat_runner --parallel 4
@@ -68,8 +76,9 @@ jobs:
           "out/sat_runner-${{ matrix.triple }}$ext" --input=m.pb.txt --output=r.txt --params=max_time_in_seconds:5 || true
           cat r.txt
           grep -q "status: OPTIMAL" r.txt
-          if [[ "$RUNNER_OS" == macOS ]]; then otool -L "$exe"; fi
-          if [[ "$RUNNER_OS" == Linux ]]; then ldd "$exe"; fi
+          # Nothing but system libraries.
+          if [[ "$RUNNER_OS" == macOS ]]; then otool -L "$exe"; ! otool -L "$exe" | grep -q "@rpath"; fi
+          if [[ "$RUNNER_OS" == Linux ]]; then ldd "$exe"; ! ldd "$exe" | grep -q "$PWD"; fi
           ls -l out
       - uses: actions/upload-artifact@v7
         with:
