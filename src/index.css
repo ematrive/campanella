@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+/* Dark mode follows the .dark class on <html> (light / dark / system, see src/lib/theme.ts). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  --font-mono: "SF Mono", "JetBrains Mono", Menlo, monospace;
+}
+
+html, body, #root { height: 100%; }
+body {
+  @apply bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
+  font-size: 14px;
+  user-select: none;
+}
+input, textarea, select { user-select: text; }
+
+/* Short, quiet motion: overlays pop in, banners slide down, toasts fade. Off with «Riduci movimento». */
+@keyframes c-pop { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+@keyframes c-fade { from { opacity: 0; } }
+@keyframes c-slide-down { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes c-rise { from { opacity: 0; transform: translateY(8px); } }
+.anim-pop { animation: c-pop 120ms ease-out; }
+.anim-fade { animation: c-fade 140ms ease-out; }
+.anim-slide-down { animation: c-slide-down 160ms ease-out; }
+.anim-toast { animation: c-rise 180ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+@layer components {
+.field {
+  @apply w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 outline-none
+    focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20
+    dark:border-zinc-700 dark:bg-zinc-900;
+}
+/* Native selects ignore padding on macOS (shorter than inputs): draw our own chevron so
+   every .field has the same height. */
+select.field {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 1.75rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+  background-size: 14px;
+}
+input[type="number"].field { appearance: textfield; -moz-appearance: textfield; }
+input[type="number"].field::-webkit-inner-spin-button,
+input[type="number"].field::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.label { @apply mb-1 block text-xs font-medium text-zinc-500 dark:text-zinc-400; }
+.btn {
+  @apply inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3 font-medium whitespace-nowrap text-zinc-800 dark:text-zinc-100
+    hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800;
+}
+/* Every button and one-line field is 36 px high, so they line up in a row. */
+input.field, select.field { @apply h-9 py-0; }
+.btn-sm { @apply h-7 px-2 text-sm; }
+.btn-primary { @apply border-sky-600 bg-sky-600 text-white hover:bg-sky-700 dark:border-sky-600 dark:bg-sky-600 dark:hover:bg-sky-700; }
+.btn-danger { @apply border-red-300 text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950; }
+.tab { @apply -mb-px border-b-2 border-transparent px-3 py-2 font-medium text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200; }
+.tab-on { @apply border-sky-600 text-sky-700 dark:text-sky-400; }
+.card { @apply rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900; }
+.badge { @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap; }
+.sev-blocking { @apply bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300; }
+.sev-serious { @apply bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300; }
+.sev-minor { @apply bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300; }
+.dtable { @apply w-full border-collapse text-left; }
+.dtable th { @apply border-b border-zinc-200 px-2 py-1.5 text-xs font-medium text-zinc-500 dark:border-zinc-800; }
+.dtable td { @apply border-b border-zinc-100 px-2 py-1.5 align-top dark:border-zinc-800/60; }
+}
+
+/* The guide (Markdown). */
+.prose h1 { @apply mb-4 text-2xl font-semibold; }
+.prose h2 { @apply mt-8 mb-3 text-lg font-semibold; }
+.prose h3 { @apply mt-6 mb-2 font-semibold; }
+.prose p { @apply my-3 leading-relaxed; }
+.prose ul { @apply my-3 list-disc pl-6; }
+.prose ol { @apply my-3 list-decimal pl-6; }
+.prose li { @apply my-1; }
+.prose a { @apply text-sky-700 underline dark:text-sky-400; }
+.prose img { @apply my-4 rounded-lg border border-zinc-200 shadow-sm dark:border-zinc-800; }
+.prose table { @apply my-4 border-collapse; }
+.prose th, .prose td { @apply border border-zinc-200 px-2 py-1 text-left dark:border-zinc-700; }
+.prose code { @apply rounded bg-zinc-100 px-1 py-0.5 text-[0.9em] dark:bg-zinc-800; }
+.prose blockquote { @apply my-3 border-l-4 border-sky-300 pl-4 text-zinc-600 dark:border-sky-800 dark:text-zinc-400; }
+.prose strong { @apply font-semibold; }

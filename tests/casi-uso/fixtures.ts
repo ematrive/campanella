@@ -1,0 +1,202 @@
+// What every use-case test shares:
+// - `backend`: campanella-e2e (the app's real backend over HTTP), one per worker;
+// - `page`: the interface with Tauri's `invoke` sent to that backend; file dialogs answered by
+//   the test (`app.answerFile`), confirmations answered yes unless `app.answerNo()`;
+// - `app`: helpers, `T()` for the interface's text in the language of the run (LANG_UI=en);
+// - `shot(name)`: with MANUAL=1, the screenshots of the user guide (docs/manuale/img or
+//   docs/manual/img).
+import { test as base, expect, type Page } from "@playwright/test";
+import { spawn, type ChildProcess } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+export const lang: "it" | "en" = process.env.LANG_UI === "en" ? "en" : "it";
+const manual = process.env.MANUAL === "1";
+
+const dict: Record<string, string> = Object.assign(
+  {},
+  ...readdirSync(path.join(root, "src/i18n/en"))
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => JSON.parse(readFileSync(path.join(root, "src/i18n/en", f), "utf8"))),
+);
+
+/** The interface's text for the Italian key, in the language of the run; an unknown key fails. */
+export function T(it: string, vars?: Record<string, string | number>): string {
+  if (!(it in dict)) throw new Error(`T: «${it}» non è nel dizionario`);
+  const s = lang === "en" ? dict[it] : it.split("|")[0];
+  return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s;
+}
+/** Text that is not in the dictionary (data, messages from the backend). */
+export const L = (it: string, en: string) => (lang === "en" ? en : it);
+
+async function waitForBackend(port: number, proc: ChildProcess) {
+  for (let i = 0; i < 100; i++) {
+    if (proc.exitCode !== null) throw new Error(`campanella-e2e è uscito (${proc.exitCode})`);
+    try {
+      const r = await fetch(`http://127.0.0.1:${port}/call`, { method: "POST", body: JSON.stringify({ cmd: "info" }) });
+      if (r.ok) return;
+    } catch {
+      /* not yet */
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error("campanella-e2e non risponde");
+}
+
+export interface App {
+  /** A fresh folder for this test's files. */
+  dir: string;
+  /** The next file dialog (save or open) answers this path (in `dir` if relative). */
+  answerFile(p: string): Promise<string>;
+  /** The next confirmation is answered no. */
+  answerNo(): Promise<void>;
+  /** Path of the last page sent to print, and its HTML. */
+  printed(): Promise<{ path: string; html: string }>;
+  /** A command sent straight to the backend (to prepare data, or to check it). */
+  call<T = unknown>(cmd: string, args?: Record<string, unknown>): Promise<T>;
+}
+
+export const test = base.extend<{ app: App; shot: (name: string) => Promise<void> }, { backend: { port: number } }>({
+  backend: [
+    async ({}, use, info) => {
+      const port = 1500 + info.workerIndex;
+      const exe = process.env.CAMPANELLA_E2E ?? path.join(root, "target", "debug", `campanella-e2e${process.platform === "win32" ? ".exe" : ""}`);
+      const proc = spawn(exe, [String(port)], { stdio: ["ignore", "ignore", "inherit"], env: process.env });
+      await waitForBackend(port, proc);
+      await use({ port });
+      proc.kill();
+    },
+    { scope: "worker" },
+  ],
+  page: async ({ page, backend }, use) => {
+    // Every test starts with no institute open.
+    await fetch(`http://127.0.0.1:${backend.port}/call`, { method: "POST", body: JSON.stringify({ cmd: "school_close" }) });
+    await page.addInitScript(
+      ({ port, lang }) => {
+        try {
+          localStorage.setItem("campanella:lang", lang);
+        } catch {
+          /* fresh context */
+        }
+        const w = window as unknown as Record<string, unknown> & { __dialogs: string[]; __askNo: boolean; __printed: string | null };
+        w.__dialogs = [];
+        w.__askNo = false;
+        w.__printed = null;
+        let n = 1;
+        w.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: () => {} };
+        w.__TAURI_INTERNALS__ = {
+          metadata: { currentWindow: { label: "main" }, currentWebview: { windowLabel: "main", label: "main" } },
+          transformCallback: () => n++,
+          unregisterCallback: () => {},
+          convertFileSrc: (p: string) => p,
+          invoke: async (cmd: string, a: Record<string, any>) => {
+            switch (cmd) {
+              case "call": {
+                const r = await fetch(`http://127.0.0.1:${port}/call`, { method: "POST", body: JSON.stringify({ cmd: a.cmd, args: a.args }) });
+                const out = await r.json();
+                if (out.err) throw out.err;
+                if (a.cmd === "print") w.__printed = out.ok;
+                return out.ok;
+              }
+              case "plugin:dialog|save":
+              case "plugin:dialog|open":
+                return w.__dialogs.shift() ?? null;
+              case "plugin:dialog|message": {
+                const no = w.__askNo;
+                w.__askNo = false;
+                const custom = a.buttons?.OkCancelCustom;
+                if (custom) return no ? custom[1] : custom[0];
+                return no ? "Cancel" : "Ok";
+              }
+              case "plugin:event|listen":
+                return n++;
+              default:
+                // Theme of the window, updater (no update), opener: nothing to do.
+                return null;
+            }
+          },
+        };
+      },
+      { port: backend.port, lang },
+    );
+    // Any error in the page fails the test.
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await use(page);
+    expect(errors, "errori nella pagina").toEqual([]);
+  },
+  app: async ({ page, backend }, use) => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "campanella-uc-"));
+    const app: App = {
+      dir,
+      async answerFile(p) {
+        const full = path.isAbsolute(p) ? p : path.join(dir, p);
+        await page.evaluate((x) => (window as unknown as { __dialogs: string[] }).__dialogs.push(x), full);
+        return full;
+      },
+      async answerNo() {
+        await page.evaluate(() => ((window as unknown as { __askNo: boolean }).__askNo = true));
+      },
+      async printed() {
+        const p = await page.evaluate(() => (window as unknown as { __printed: string | null }).__printed);
+        expect(p, "nessuna pagina stampata").toBeTruthy();
+        return { path: p!, html: readFileSync(p!, "utf8") };
+      },
+      async call(cmd, args = {}) {
+        const r = await fetch(`http://127.0.0.1:${backend.port}/call`, { method: "POST", body: JSON.stringify({ cmd, args }) });
+        const out = await r.json();
+        if (out.err) throw new Error(out.err.it);
+        return out.ok;
+      },
+    };
+    await use(app);
+    rmSync(dir, { recursive: true, force: true });
+  },
+  shot: async ({ page }, use) => {
+    await use(async (name: string) => {
+      if (!manual) return;
+      await page.waitForTimeout(450);
+      await page.addStyleTag({ content: "[data-toasts]{display:none!important}" });
+      await page.screenshot({ path: path.join(root, "docs", lang === "en" ? "manual" : "manuale", "img", `${name}.png`) });
+      await page.evaluate(() => document.querySelectorAll("style").forEach((s) => s.textContent?.includes("[data-toasts]{display:none") && s.remove()));
+    });
+  },
+});
+
+export { expect };
+
+/** Creates the sample institute through the interface and waits for its data. */
+export async function openSample(page: Page, app: App, file = "esempio.campanella") {
+  await page.goto("/");
+  await app.answerFile(file);
+  await page.getByRole("button", { name: T("Prova con la scuola di esempio") }).click();
+  await expect(page.locator("[data-school-name]")).toHaveText(T("Istituto comprensivo di esempio"));
+  await expect(page.getByText(/plessi ·|sites ·/)).toBeVisible();
+}
+
+/** Generates drafts from the Drafts tab and waits for the end. */
+export async function generate(page: Page, count: number, seconds = 10) {
+  await page.getByRole("button", { name: T("Bozze"), exact: false }).first().click();
+  await page.getByLabel(T("Quante bozze")).selectOption(String(count));
+  await page.getByLabel(T("Tempo per bozza")).selectOption(String(seconds));
+  await page.getByRole("button", { name: T("Genera bozze") }).click();
+  await expect(page.locator("[data-progress]")).toBeVisible();
+  await expect(page.locator("[data-progress]")).toBeHidden({ timeout: count * seconds * 2 * 1000 + 30_000 });
+}
+
+/** Precondition: a final timetable made through the backend (1 draft of 10 s, chosen). */
+export async function withFinal(page: Page, app: App) {
+  await openSample(page, app);
+  const school = await app.call<{ years: { id: number }[] }>("school");
+  const year = school.years[0].id;
+  await app.call("generate_start", { year, count: 1, seconds: 10 });
+  await expect.poll(async () => (await app.call<{ running: boolean }>("generate_status")).running, { timeout: 60_000 }).toBe(false);
+  const [best] = await app.call<{ id: number }[]>("drafts", { year });
+  await app.call("draft_choose", { id: best.id });
+  await page.reload();
+  await expect(page.getByRole("heading", { name: T("Orario definitivo {name}", { name: "2026/27" }) })).toBeVisible();
+}
+

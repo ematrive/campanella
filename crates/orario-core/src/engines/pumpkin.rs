@@ -8,12 +8,30 @@ use pumpkin_solver::core::DefaultBrancher;
 use pumpkin_solver::core::optimisation::OptimisationDirection;
 use pumpkin_solver::core::optimisation::linear_sat_unsat::LinearSatUnsat;
 use pumpkin_solver::core::results::{OptimisationResult, ProblemSolution, SolutionReference};
-use pumpkin_solver::core::termination::TimeBudget;
+use pumpkin_solver::core::termination::{TerminationCondition, TimeBudget};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use pumpkin_solver::core::variables::{AffineView, DomainId, TransformableVariable};
 
 use crate::lin::{Engine, Model};
 
-pub struct Pumpkin;
+#[derive(Default)]
+pub struct Pumpkin {
+    /// Set from another thread to stop the search (checked by the solver as it goes).
+    pub cancel: Arc<AtomicBool>,
+}
+
+/// The time budget, or the cancel flag, whichever comes first.
+struct Budget {
+    time: TimeBudget,
+    cancel: Arc<AtomicBool>,
+}
+
+impl TerminationCondition for Budget {
+    fn should_stop(&mut self) -> bool {
+        self.cancel.load(Ordering::Relaxed) || self.time.should_stop()
+    }
+}
 
 impl Engine for Pumpkin {
     fn name(&self) -> &'static str {
@@ -49,7 +67,7 @@ impl Engine for Pumpkin {
 
         let mut brancher = solver.default_brancher();
         let mut resolver = ResolutionResolver::default();
-        let mut budget = TimeBudget::starting_now(limit);
+        let mut budget = Budget { time: TimeBudget::starting_now(limit), cancel: self.cancel.clone() };
         let callback = |_: &Solver, _: SolutionReference, _: &DefaultBrancher, _: &ResolutionResolver| -> ControlFlow<()> { ControlFlow::Continue(()) };
         let result = solver.optimise(&mut brancher, &mut budget, &mut resolver, LinearSatUnsat::new(OptimisationDirection::Minimise, obj, callback));
         let read = |s: &dyn Fn(DomainId) -> i32| vars.iter().map(|&v| s(v) as i64).collect::<Vec<_>>();

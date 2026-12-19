@@ -23,12 +23,13 @@ fn main() {
     let f = orario_core::formulate::formulate(&g, &Default::default());
     println!("variabili: {}, vincoli: {}", f.model.bounds.len(), f.model.constraints.len());
     let cpsat;
+    let pumpkin = Pumpkin::default();
     let engine: &dyn Engine = match std::env::var("SAT_RUNNER") {
         Ok(r) => {
-            cpsat = CpSat { runner: r.into(), workers: std::env::var("WORKERS").ok().and_then(|w| w.parse().ok()).unwrap_or(8), work_dir: std::env::temp_dir().join("orario-bench") };
+            cpsat = CpSat::new(r.into(), std::env::var("WORKERS").ok().and_then(|w| w.parse().ok()).unwrap_or(8), std::env::temp_dir().join("orario-bench"));
             &cpsat
         }
-        Err(_) => &Pumpkin,
+        Err(_) => &pumpkin,
     };
     let drafts = generate(&p, engine, n, Duration::from_secs(secs), None);
     for (i, a) in drafts.iter().enumerate() {

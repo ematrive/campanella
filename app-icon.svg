@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0ea5e9"/>
+      <stop offset="1" stop-color="#0369a1"/>
+    </linearGradient>
+    <linearGradient id="bell" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#bg)"/>
+  <!-- timetable grid -->
+  <g fill="#ffffff" opacity="0.16">
+    <rect x="160" y="600" width="150" height="70" rx="14"/><rect x="330" y="600" width="150" height="70" rx="14"/><rect x="544" y="600" width="150" height="70" rx="14"/><rect x="714" y="600" width="150" height="70" rx="14"/>
+    <rect x="160" y="690" width="150" height="70" rx="14"/><rect x="330" y="690" width="150" height="70" rx="14"/><rect x="544" y="690" width="150" height="70" rx="14"/><rect x="714" y="690" width="150" height="70" rx="14"/>
+    <rect x="160" y="780" width="150" height="70" rx="14"/><rect x="330" y="780" width="150" height="70" rx="14"/><rect x="544" y="780" width="150" height="70" rx="14"/><rect x="714" y="780" width="150" height="70" rx="14"/>
+  </g>
+  <!-- bell -->
+  <rect x="490" y="150" width="44" height="70" rx="22" fill="#fef3c7"/>
+  <path d="M512 200c-120 0-190 90-190 210v120l-58 84c-10 15 1 36 19 36h458c18 0 29-21 19-36l-58-84V410c0-120-70-210-190-210z" fill="url(#bell)" stroke="#b45309" stroke-width="10"/>
+  <circle cx="512" cy="700" r="58" fill="#b45309"/>
+  <path d="M400 330c20-50 60-80 110-90" stroke="#fffbeb" stroke-width="26" stroke-linecap="round" fill="none" opacity="0.8"/>
+</svg>

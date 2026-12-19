@@ -1,0 +1,184 @@
+// The backend: one Tauri command, `call`, with the command's name and its arguments (see
+// crates/campanella-app/src/api.rs). The use-case tests send the same calls to campanella-e2e.
+import { invoke } from "@tauri-apps/api/core";
+import { uiLang } from "../i18n";
+
+/** A message in both languages, from the backend. */
+export interface Text {
+  it: string;
+  en: string;
+}
+
+export const tx = (t: Text | null | undefined) => (t ? (uiLang() === "en" ? t.en : t.it) : "");
+
+export async function call<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
+  try {
+    return await invoke<T>("call", { cmd, args });
+  } catch (e) {
+    const err = e as Partial<Text> | string;
+    throw new Error(typeof err === "string" ? err : tx(err as Text) || String(e));
+  }
+}
+
+// ---------- data of a school year (crates/orario-core/src/model.rs) ----------
+
+export type Level = "infanzia" | "primaria" | "secondaria";
+export interface Period {
+  start: number;
+  end: number;
+}
+export interface Site {
+  id: string;
+  name: string;
+  town: string;
+  level: Level;
+  /** Periods of each day, 0 = Monday; an empty day is closed. */
+  days: Period[][];
+}
+export interface Teacher {
+  id: string;
+  name: string;
+}
+export interface Class {
+  id: string;
+  name: string;
+  site: string;
+  open: [number, number][];
+}
+export interface Activity {
+  id: string;
+  subject: string;
+  teachers: string[];
+  classes: string[];
+  lessons: number[];
+  kind: "main" | "support";
+  resource: string | null;
+  spread: boolean;
+}
+export type Weight = "low" | "high" | "hard";
+export interface Problem {
+  sites: Site[];
+  travel: { from: string; to: string; minutes: number }[];
+  default_travel_minutes: number;
+  teachers: Teacher[];
+  classes: Class[];
+  resources: { id: string; name: string }[];
+  activities: Activity[];
+  constraints: { id: string; weight: Weight; rule: { type: string; teacher: string }; note: string }[];
+}
+
+export interface Slot {
+  day: number;
+  period: number;
+}
+export interface Placement {
+  activity: string;
+  index: number;
+  slot: Slot | null;
+  pinned: boolean;
+}
+export interface Timetable {
+  placements: Placement[];
+}
+
+export type Severity = "blocking" | "serious" | "minor";
+export interface Violation {
+  severity: Severity;
+  kind: string;
+  constraint: string | null;
+  teachers: string[];
+  classes: string[];
+  day: number | null;
+  amount: number;
+  penalty: number;
+  text: Text;
+}
+export interface Report {
+  violations: Violation[];
+  score: number;
+}
+export interface Counts {
+  blocking: number;
+  serious: number;
+  minor: number;
+  score: number;
+}
+
+// ---------- institute, years, drafts ----------
+
+export interface YearRow {
+  id: number;
+  name: string;
+  drafts: number;
+  hasFinal: boolean;
+}
+export interface School {
+  path: string;
+  name: string;
+  years: YearRow[];
+}
+export interface Year {
+  id: number;
+  name: string;
+  problem: Problem;
+  issues: { blocking: boolean; text: Text }[];
+  rules: { id: string; weight: Weight; text: Text; note: string }[];
+  lessons: number;
+  hours: number;
+  final: { timetable: Timetable; report: Report; counts: Counts; draft: number | null } | null;
+}
+export interface DraftRow {
+  id: number;
+  created: string;
+  engine: string;
+  seed: number;
+  millis: number;
+  counts: Counts;
+}
+export interface Draft {
+  id: number;
+  year: number;
+  created: string;
+  engine: string;
+  timetable: Timetable;
+  report: Report;
+  counts: Counts;
+}
+export interface Job {
+  running: boolean;
+  year: number | null;
+  done: number;
+  count: number;
+  seconds: number;
+  elapsedMs: number;
+  cancelled: boolean;
+  error: Text | null;
+  made: number;
+}
+export interface Info {
+  version: string;
+  engine: "cp-sat" | "pumpkin";
+  workers: number;
+}
+
+export const api = {
+  info: () => call<Info>("info"),
+  school: () => call<School | null>("school"),
+  schoolNew: (path: string, name: string, sample = false) => call<School>("school_new", { path, name, sample }),
+  schoolOpen: (path: string) => call<School>("school_open", { path }),
+  schoolClose: () => call<null>("school_close"),
+  schoolRename: (name: string) => call<School>("school_rename", { name }),
+  yearNew: (name: string, copyFrom: number | null) => call<{ id: number; school: School }>("year_new", { name, copyFrom }),
+  yearRename: (id: number, name: string) => call<School>("year_rename", { id, name }),
+  yearDelete: (id: number) => call<School>("year_delete", { id }),
+  year: (id: number) => call<Year>("year", { id }),
+  generateStart: (year: number, count: number, seconds: number) => call<null>("generate_start", { year, count, seconds }),
+  generateStatus: () => call<Job>("generate_status"),
+  generateCancel: () => call<null>("generate_cancel"),
+  drafts: (year: number) => call<DraftRow[]>("drafts", { year }),
+  draft: (id: number) => call<Draft>("draft", { id }),
+  draftDelete: (id: number) => call<null>("draft_delete", { id }),
+  draftChoose: (id: number) => call<School>("draft_choose", { id }),
+  finalClear: (year: number) => call<School>("final_clear", { year }),
+  print: (name: string, html: string) => call<string>("print", { name, html }),
+};

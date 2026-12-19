@@ -1,0 +1,16 @@
+[package]
+name = "campanella-app"
+version = "0.1.0"
+edition = "2024"
+description = "Campanella: the app's backend without Tauri (institute file, commands), and the server the use-case tests drive"
+license = "MIT"
+
+[dependencies]
+orario-core = { path = "../orario-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.37", features = ["bundled"] }
+tiny_http = "0.12"
+
+[dev-dependencies]
+tempfile = "3"

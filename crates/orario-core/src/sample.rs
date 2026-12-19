@@ -42,6 +42,9 @@ impl B {
     }
 }
 
+/// Name of the sample school year.
+pub const YEAR: &str = "2026/27";
+
 pub fn comprensivo() -> Problem {
     let mut b = B { p: Problem { default_travel_minutes: 20, ..Default::default() }, n: 0 };
     let week = |day: Vec<Period>| -> Vec<Vec<Period>> { (0..5).map(|_| day.clone()).collect() };

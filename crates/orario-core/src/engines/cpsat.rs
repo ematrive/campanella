@@ -1,10 +1,12 @@
 //! OR-Tools CP-SAT (Google, Apache-2.0) run as a separate program: the model is written as a
 //! text `CpModelProto`, `sat_runner` solves it and writes a text `CpSolverResponse`. No C++
-//! linking: the app ships the program (and its libraries) next to itself.
+//! linking: the app ships the program next to itself.
 use std::fmt::Write as _;
 use std::path::PathBuf;
-use std::process::Command;
-use std::time::Duration;
+use std::process::{Command, Stdio};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 use crate::lin::{Engine, Model};
 
@@ -15,6 +17,14 @@ pub struct CpSat {
     pub workers: u32,
     /// Folder for the model and response files.
     pub work_dir: PathBuf,
+    /// Set from another thread to stop the search: the program is killed.
+    pub cancel: Arc<AtomicBool>,
+}
+
+impl CpSat {
+    pub fn new(runner: PathBuf, workers: u32, work_dir: PathBuf) -> Self {
+        Self { runner, workers, work_dir, cancel: Arc::new(AtomicBool::new(false)) }
+    }
 }
 
 const BIG: i64 = 1 << 50;
@@ -52,8 +62,30 @@ impl Engine for CpSat {
         std::fs::write(&input, to_text(model)).ok()?;
         let _ = std::fs::remove_file(&output);
         let params = format!("max_time_in_seconds:{} num_workers:{} random_seed:{}", limit.as_secs_f64(), self.workers, seed % 1_000_000);
+        let mut cmd = Command::new(&self.runner);
+        cmd.arg(format!("--input={}", input.display())).arg(format!("--output={}", output.display())).arg(format!("--params={params}"));
+        cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+        #[cfg(windows)]
+        {
+            // No console window for each draft.
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x0800_0000);
+        }
+        let mut child = cmd.spawn().ok()?;
         // Exit codes follow the SAT competition (10 = solution, 20 = none): read the response.
-        Command::new(&self.runner).arg(format!("--input={}", input.display())).arg(format!("--output={}", output.display())).arg(format!("--params={params}")).output().ok()?;
+        // Killed when cancelled, or if it overruns its time limit by far.
+        let deadline = Instant::now() + limit + Duration::from_secs(30);
+        loop {
+            if child.try_wait().ok()?.is_some() {
+                break;
+            }
+            if self.cancel.load(Ordering::Relaxed) || Instant::now() > deadline {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
         let values = parse_solution(&std::fs::read_to_string(&output).ok()?);
         (values.len() == model.bounds.len()).then_some(values)
     }

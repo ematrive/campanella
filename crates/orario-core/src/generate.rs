@@ -21,6 +21,12 @@ pub struct Draft {
 /// `count` drafts, each with up to `limit` of solver time. Lessons pinned in `base` stay where
 /// they are; each new draft is pushed away from the earlier ones.
 pub fn generate(problem: &Problem, engine: &dyn Engine, count: usize, limit: Duration, base: Option<&Timetable>) -> Vec<Draft> {
+    generate_with(problem, engine, count, limit, base, &mut |_| true)
+}
+
+/// As `generate`, calling `progress(drafts done)` before each draft and after the last one: it
+/// returns false to stop (the drafts already made are kept).
+pub fn generate_with(problem: &Problem, engine: &dyn Engine, count: usize, limit: Duration, base: Option<&Timetable>, progress: &mut dyn FnMut(usize) -> bool) -> Vec<Draft> {
     let grid = Grid::new(problem);
     let (pinned, pin_flags): (Vec<_>, Vec<bool>) = match base {
         Some(t) => {
@@ -37,6 +43,9 @@ pub fn generate(problem: &Problem, engine: &dyn Engine, count: usize, limit: Dur
     let mut drafts = Vec::new();
     let mut avoid: Vec<Assignment> = Vec::new();
     for i in 0..count {
+        if !progress(i) {
+            break;
+        }
         let seed = i as u64 + 1;
         let started = Instant::now();
         let opt = |strict| Options { pinned: pinned.clone(), avoid: avoid.clone(), seed, strict };
@@ -52,10 +61,15 @@ pub fn generate(problem: &Problem, engine: &dyn Engine, count: usize, limit: Dur
                 }
             }
         };
+        // Stopped during the search: this draft is unfinished, drop it.
+        if !progress(i) {
+            break;
+        }
         let report = evaluate(&grid, &a);
         drafts.push(Draft { timetable: timetable_from(&grid, &a, &pin_flags), report, seed, engine: engine.name().into(), millis: started.elapsed().as_millis() });
         avoid.push(a);
     }
+    progress(drafts.len());
     drafts.sort_by_key(|d| d.report.score);
     drafts
 }

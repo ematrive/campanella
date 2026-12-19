@@ -10,6 +10,18 @@ different towns). Desktop app for Mac and Windows.
 
 - Generazione automatica di più bozze con CP-SAT (OR-Tools), con avvisi gravi o lievi per i vincoli non rispettati.
 - Regole per docente: giorni liberi, indisponibilità, ore buche, cambi di plesso, tempi di viaggio.
-- Piano e decisioni: [`docs/piano.md`](docs/piano.md).
+- Manuale / user guide: [`docs/manuale`](docs/manuale/01-introduzione.md) · [`docs/manual`](docs/manual/01-introduzione.md) (anche dentro l'app / also inside the app).
+- Casi d'uso, ognuno con il suo test automatico: [`docs/casi-uso`](docs/casi-uso/00-introduzione.md).
+- Piano e decisioni: [`docs/piano.md`](docs/piano.md); rilascio: [`docs/rilascio.md`](docs/rilascio.md).
+
+## Sviluppo / Development
+
+```bash
+pnpm install
+pnpm sat-runner                 # CP-SAT (OR-Tools) in src-tauri/binaries/, needed to compile the app
+pnpm tauri dev                  # the app
+cargo test --workspace          # core, backend, app
+cargo build -p campanella-app --bin campanella-e2e && pnpm test:uc   # use cases (Playwright)
+```
 
 Licenza / License: [MIT](LICENSE). Nel repository ci sono solo dati inventati.

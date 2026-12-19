@@ -1,0 +1,23 @@
+[package]
+name = "campanella"
+version = "0.1.0"
+description = "Campanella: orario settimanale dei docenti"
+edition = "2024"
+license = "MIT"
+
+[lib]
+name = "campanella_lib"
+# Desktop only: no staticlib/cdylib (mobile), which makes linking much heavier.
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+campanella-app = { path = "../crates/campanella-app" }
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
+serde_json = "1"

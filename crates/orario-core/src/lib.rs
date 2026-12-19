@@ -1,4 +1,5 @@
 //! Orario: model, constraint evaluator and timetable generation, without any interface.
+pub mod describe;
 pub mod engines;
 pub mod eval;
 pub mod formulate;

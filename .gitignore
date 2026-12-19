@@ -12,3 +12,6 @@ target
 *.orario
 dati/
 .claude/
+node_modules/
+test-results/
+playwright-report/

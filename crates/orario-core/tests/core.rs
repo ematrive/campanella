@@ -108,7 +108,7 @@ fn gaps_runs_and_site_changes() {
 fn solver_finds_a_clean_timetable() {
     let mut p = tiny();
     p.constraints = vec![Constraint { id: "r".into(), weight: Weight::High, rule: Rule::FreeDays { teacher: "t1".into(), count: 1, days: vec![] }, note: String::new() }];
-    let d = &generate(&p, &Pumpkin, 1, Duration::from_secs(10), None)[0];
+    let d = &generate(&p, &Pumpkin::default(), 1, Duration::from_secs(10), None)[0];
     // t1 has 6 periods in 6 slots: a free day is impossible, the rest must hold.
     assert_eq!(d.report.count(Severity::Blocking), 0, "{:?}", d.report.violations);
     assert!(d.report.violations.iter().all(|v| v.kind == "free_days"));
@@ -122,7 +122,7 @@ fn pinned_lessons_stay() {
     base.placements[0].pinned = true;
     base.placements[0].slot = slot(1, 2);
     // x0 on Tuesday 10 moves all of c1's and t1's week around it: it must stay there.
-    let d = &generate(&p, &Pumpkin, 1, Duration::from_secs(10), Some(&base))[0];
+    let d = &generate(&p, &Pumpkin::default(), 1, Duration::from_secs(10), Some(&base))[0];
     let x0 = d.timetable.placements.iter().find(|pl| pl.activity == "x" && pl.index == 0).unwrap();
     assert_eq!(x0.slot, slot(1, 2));
     assert!(x0.pinned);
@@ -139,11 +139,36 @@ fn sample_school_is_consistent() {
 #[test]
 #[ignore]
 fn cpsat_solves_the_sample_school() {
-    let runner = std::env::var("SAT_RUNNER").expect("SAT_RUNNER");
-    let e = orario_core::engines::cpsat::CpSat { runner: runner.into(), workers: 4, work_dir: std::env::temp_dir().join("orario-test") };
+    // As many workers as the machine has (CI runners have 3 or 4).
+    let workers = std::thread::available_parallelism().map_or(4, |n| n.get() as u32);
+    let e = cpsat(workers);
     let p = orario_core::sample::comprensivo();
     let d = &generate(&p, &e, 1, Duration::from_secs(60), None)[0];
     assert_eq!(d.report.count(Severity::Blocking), 0, "{:?}", d.report.violations.iter().map(|v| &v.text.it).collect::<Vec<_>>());
+}
+
+fn cpsat(workers: u32) -> orario_core::engines::cpsat::CpSat {
+    let runner = std::env::var("SAT_RUNNER").expect("SAT_RUNNER");
+    orario_core::engines::cpsat::CpSat::new(runner.into(), workers, std::env::temp_dir().join(format!("orario-test-{workers}")))
+}
+
+/// Cancelling stops the program at once and keeps no unfinished draft.
+#[test]
+#[ignore]
+fn cpsat_stops_when_cancelled() {
+    use std::sync::atomic::Ordering;
+    let e = cpsat(2);
+    let cancel = e.cancel.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(2));
+        cancel.store(true, Ordering::Relaxed);
+    });
+    let started = std::time::Instant::now();
+    let p = orario_core::sample::comprensivo();
+    let cancelled = e.cancel.clone();
+    let drafts = orario_core::generate::generate_with(&p, &e, 3, Duration::from_secs(60), None, &mut |_| !cancelled.load(Ordering::Relaxed));
+    assert!(drafts.is_empty());
+    assert!(started.elapsed() < Duration::from_secs(10), "{:?}", started.elapsed());
 }
 
 /// The solver's objective and the evaluator's score count the same things: at the optimum of a
@@ -169,7 +194,7 @@ fn solver_objective_matches_evaluator() {
     ];
     let g = Grid::new(&p);
     let f = formulate(&g, &Options::default());
-    let values = Pumpkin.solve(&f.model, Duration::from_secs(20), 0).expect("solution");
+    let values = Pumpkin::default().solve(&f.model, Duration::from_secs(20), 0).expect("solution");
     let a = f.assignment(&g, &values);
     let r = evaluate(&g, &a);
     assert!(r.score > 0, "the rules above cannot all hold");
@@ -197,6 +222,6 @@ fn sites_with_different_bells() {
     let g = Grid::new(&p);
     // b's periods map after a's last one, not onto a's first two.
     assert_eq!(g.axis[0][&(1, 0, 0)], 3);
-    let d = &generate(&p, &Pumpkin, 1, Duration::from_secs(10), None)[0];
+    let d = &generate(&p, &Pumpkin::default(), 1, Duration::from_secs(10), None)[0];
     assert_eq!(d.report.score, 0, "{:?}", d.report.violations.iter().map(|v| &v.text.it).collect::<Vec<_>>());
 }

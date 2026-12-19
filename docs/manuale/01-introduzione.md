@@ -1,0 +1,23 @@
+# Introduzione
+
+Campanella prepara l'**orario settimanale dei docenti** di una scuola o di un istituto comprensivo: infanzia, primaria e secondaria di primo grado, anche con plessi in paesi diversi.
+
+L'idea è semplice: tu dici **chi insegna cosa, in quali classi e per quante ore**, e quali esigenze ha ogni docente; Campanella cerca gli orari che rispettano tutto, o quasi, e ti dice con chiarezza **cosa non è riuscito a rispettare**.
+
+## Come si lavora
+
+1. **Un istituto, un file.** Tutti i dati di un istituto stanno in un solo file `.campanella`, salvato dove vuoi tu. Copiare quel file è la copia di sicurezza.
+2. **Un anno scolastico alla volta.** Dentro l'istituto ci sono gli anni scolastici (2026/27, 2027/28…). Ogni anno ha i suoi plessi, docenti, classi, materie e regole; il nuovo anno parte dalla copia del precedente.
+3. **Le bozze.** Con un pulsante Campanella genera più bozze di orario, ognuna diversa dalle altre, ordinate dalla migliore.
+4. **Gli avvisi.** Ogni bozza ha i suoi avvisi: **bloccanti** (una regola obbligatoria non rispettata, una lezione senza posto), **gravi** (una regola importante) e **lievi** (una preferenza).
+5. **L'orario definitivo.** Scegli la bozza che preferisci: diventa l'orario definitivo dell'anno, da consultare e stampare classe per classe o docente per docente.
+
+## Cosa c'è in questa versione
+
+Questa è una prima versione. Puoi provare tutto il percorso con la **scuola di esempio**: vedere i dati, generare le bozze, confrontarle, scegliere il definitivo e stamparlo. L'inserimento e la modifica dei dati dall'app (docenti, classi, materie, regole, anche scritte a parole) arriveranno con le prossime versioni, insieme alla modifica a mano dell'orario.
+
+## Questa guida
+
+La guida è sempre a portata di mano dal pulsante con il libro in alto a destra. A sinistra ci sono i capitoli e la ricerca.
+
+![La guida dentro l'app](img/guida.png)

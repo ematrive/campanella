@@ -54,9 +54,11 @@ Distribuzione (archivi ufficiali OR-Tools 9.15):
   241 file di libreria, 78 MB per architettura;
 - Windows: `sat_runner.exe` + 14 DLL, ~90 MB.
 
-Proposta: un workflow CI che compila OR-Tools dai sorgenti con librerie statiche, solo
-`sat_runner`, una volta per versione (in cache), e per il Mac unisce le due architetture con
-`lipo`. Ripiego: includere le librerie precompilate come risorse dell'app.
+Fatto: `.github/workflows/sat-runner.yml` compila OR-Tools dai sorgenti con le dipendenze
+statiche (Abseil, Protobuf… OR-Tools le farebbe condivise: il workflow lo corregge), solo
+`sat_runner`, una volta per versione, e per il Mac unisce le due architetture con `lipo`; i
+programmi stanno nel rilascio `sat-runner-v9.15`. Ripiego, se servisse: includere le librerie
+precompilate come risorse dell'app.
 
 Problemi noti del nucleo, da sistemare prima dell'interfaccia di modifica:
 - un blocco su un'ora non ammessa (fuori dall'orario della classe) oggi viene ignorato in
@@ -68,8 +70,12 @@ Problemi noti del nucleo, da sistemare prima dell'interfaccia di modifica:
 
 ## Fasi
 
-0. Prova dei motori (fatta in locale) — da fare: impianto del progetto (Tauri, CI) da lezioni,
-   `sat_runner` compilato in CI per Mac e Windows.
+0. Prova dei motori e impianto del progetto (fatto): Tauri da lezioni, backend senza Tauri
+   (`crates/campanella-app`), CI su Linux, Mac e Windows, `sat_runner` compilato in CI, casi d'uso
+   automatici con Playwright sul backend vero, manuale e guida nell'app.
+   Già pronto, in anticipo sulle fasi: file dell'istituto e anni scolastici (copia dal
+   precedente), dati in sola lettura, generazione delle bozze in background con avanzamento e
+   «Ferma», scelta del definitivo, orario per classe e per docente, stampa (fasi 3 e 5 in parte).
 1. Anagrafiche: istituto, plessi, anni scolastici, insegnanti, classi, assegnazioni; copia
    dall'anno precedente; import CSV.
 2. Vincoli da moduli guidati (catalogo) e avvisi in tempo reale.
