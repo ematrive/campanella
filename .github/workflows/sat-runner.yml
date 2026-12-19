@@ -45,7 +45,7 @@ jobs:
           cmake -S ortools -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DBUILD_DEPS=ON
           -DBUILD_SAMPLES=OFF -DBUILD_EXAMPLES=OFF -DBUILD_TESTING=OFF -DBUILD_CXX_SAMPLES=OFF
           -DBUILD_CXX_EXAMPLES=OFF -DUSE_COINOR=OFF -DUSE_SCIP=OFF -DUSE_HIGHS=OFF -DUSE_GLPK=OFF
-          -DUSE_PDLP=OFF -DBUILD_MATH_OPT=OFF
+         
       - name: Compilazione di sat_runner
         shell: bash
         run: cmake --build build --config Release --target sat_runner --parallel 4
