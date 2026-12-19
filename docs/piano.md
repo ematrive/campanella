@@ -37,7 +37,7 @@ secondaria in un altro paese (6 classi, 30 ore), insegnanti di religione e music
 
 (Macchina di sviluppo Linux con 6 core.)
 
-**Scelta (provvisoria fino alla prova in CI su Mac e Windows): CP-SAT**, eseguito come programma separato (`sat_runner`, modello in formato testo,
+**Scelta: CP-SAT** (confermata dalla CI su Linux, Mac e Windows), eseguito come programma separato (`sat_runner`, modello in formato testo,
 nessun collegamento C++ nel codice Rust). Pumpkin resta disponibile per i test senza OR-Tools.
 
 Accorgimenti emersi:
@@ -72,8 +72,8 @@ Problemi noti del nucleo, da sistemare prima dell'interfaccia di modifica:
 
 0. Prova dei motori e impianto del progetto: Tauri da lezioni, backend senza Tauri
    (`crates/campanella-app`), casi d'uso automatici con Playwright (in Chromium, sul backend vero),
-   manuale e guida nell'app. Da confermare in CI: `sat_runner` su Mac e Windows, test e avvio
-   dell'app sui tre sistemi; poi la scelta di CP-SAT è definitiva.
+   manuale e guida nell'app. In CI (19/12/2026), su Linux, Mac e Windows: `sat_runner` senza
+   librerie risolve la scuola di esempio e l'app vera parte e lo usa.
    Già pronto, in anticipo sulle fasi: file dell'istituto e anni scolastici (copia dal
    precedente), dati in sola lettura, generazione delle bozze in background con avanzamento e
    «Ferma», scelta del definitivo, orario per classe e per docente, stampa (fasi 3 e 5 in parte).
