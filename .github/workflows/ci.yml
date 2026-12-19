@@ -15,7 +15,7 @@ jobs:
       - name: Librerie di sistema per Tauri
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xvfb
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -35,7 +35,13 @@ jobs:
       - name: Rust (nucleo, backend, app)
         run: cargo test --workspace
       - name: CP-SAT sulla scuola di esempio
-        run: cargo test --release -p orario-core -- --ignored
+        run: cargo test --release -p orario-core -p campanella-app -- --ignored
+      # The real app starts (Tauri, plugins, configuration), finds sat_runner next to itself and
+      # solves a tiny model with it, then quits (CAMPANELLA_SMOKE).
+      - name: Avvio dell'app
+        run: |
+          cargo build -p campanella
+          CAMPANELLA_SMOKE=1 xvfb-run -a target/debug/campanella
       - name: Casi d'uso (Playwright sul backend vero)
         run: |
           cargo build -p campanella-app --bin campanella-e2e
@@ -74,6 +80,9 @@ jobs:
       - name: Rust (nucleo e backend)
         run: cargo test -p orario-core -p campanella-app
       - name: CP-SAT sulla scuola di esempio
-        run: cargo test --release -p orario-core -- --ignored
-      - name: App (compilazione)
-        run: cargo check -p campanella
+        run: cargo test --release -p orario-core -p campanella-app -- --ignored
+      - name: Avvio dell'app
+        shell: bash
+        run: |
+          cargo build -p campanella
+          CAMPANELLA_SMOKE=1 target/debug/campanella

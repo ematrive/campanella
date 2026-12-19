@@ -25,6 +25,32 @@ impl CpSat {
     pub fn new(runner: PathBuf, workers: u32, work_dir: PathBuf) -> Self {
         Self { runner, workers, work_dir, cancel: Arc::new(AtomicBool::new(false)) }
     }
+
+    /// Solves a two-variable model: the program runs and answers. Without this, a program that
+    /// cannot start looks like a model with no solution.
+    pub fn check(&self) -> Result<(), String> {
+        std::fs::create_dir_all(&self.work_dir).map_err(|e| e.to_string())?;
+        let input = self.work_dir.join("check.pb.txt");
+        let output = self.work_dir.join("check-response.txt");
+        std::fs::write(&input, "variables { domain: [0, 1] }\nvariables { domain: [0, 1] }\nconstraints { linear { vars: [0, 1] coeffs: [1, 1] domain: [1, 1] } }\n").map_err(|e| e.to_string())?;
+        let _ = std::fs::remove_file(&output);
+        let mut cmd = Command::new(&self.runner);
+        cmd.arg(format!("--input={}", input.display())).arg(format!("--output={}", output.display())).arg("--params=max_time_in_seconds:10 num_workers:1");
+        cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x0800_0000);
+        }
+        let out = cmd.output().map_err(|e| format!("{}: {e}", self.runner.display()))?;
+        let response = std::fs::read_to_string(&output).unwrap_or_default();
+        if parse_solution(&response).len() == 2 {
+            Ok(())
+        } else {
+            let err = String::from_utf8_lossy(&out.stderr);
+            Err(format!("{}: {} {}", self.runner.display(), out.status, err.lines().last().unwrap_or_default()))
+        }
+    }
 }
 
 const BIG: i64 = 1 << 50;

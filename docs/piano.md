@@ -70,9 +70,10 @@ Problemi noti del nucleo, da sistemare prima dell'interfaccia di modifica:
 
 ## Fasi
 
-0. Prova dei motori e impianto del progetto (fatto): Tauri da lezioni, backend senza Tauri
-   (`crates/campanella-app`), CI su Linux, Mac e Windows, `sat_runner` compilato in CI, casi d'uso
-   automatici con Playwright sul backend vero, manuale e guida nell'app.
+0. Prova dei motori e impianto del progetto: Tauri da lezioni, backend senza Tauri
+   (`crates/campanella-app`), casi d'uso automatici con Playwright (in Chromium, sul backend vero),
+   manuale e guida nell'app. Da confermare in CI: `sat_runner` su Mac e Windows, test e avvio
+   dell'app sui tre sistemi; poi la scelta di CP-SAT è definitiva.
    Già pronto, in anticipo sulle fasi: file dell'istituto e anni scolastici (copia dal
    precedente), dati in sola lettura, generazione delle bozze in background con avanzamento e
    «Ferma», scelta del definitivo, orario per classe e per docente, stampa (fasi 3 e 5 in parte).

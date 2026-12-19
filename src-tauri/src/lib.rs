@@ -35,7 +35,14 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
             let work_dir = app.path().app_cache_dir().unwrap_or_else(|_| std::env::temp_dir()).join("solver");
-            app.manage(App::new(Config { sat_runner: sat_runner(), work_dir, version: app.package_info().version.to_string() }));
+            let state = App::new(Config { sat_runner: sat_runner(), work_dir, version: app.package_info().version.to_string() });
+            // Start-up check (CI, under Xvfb): the app starts, finds sat_runner and it works.
+            if std::env::var_os("CAMPANELLA_SMOKE").is_some() {
+                let r = state.call("engine_check", &Value::Null).unwrap_or_default();
+                println!("campanella-smoke {r}");
+                std::process::exit(if r["engine"] == "cp-sat" && r["ok"] == true { 0 } else { 1 });
+            }
+            app.manage(state);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![call])

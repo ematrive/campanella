@@ -104,6 +104,14 @@ impl App {
     pub fn call(&self, cmd: &str, args: &Value) -> Result<Value> {
         match cmd {
             "info" => Ok(json!({ "version": self.config.version, "engine": self.engine_name(), "workers": Self::workers() })),
+            // Runs the solver on a tiny model (the app's start-up check in CI, and diagnosis).
+            "engine_check" => {
+                let check = match (&self.config.sat_runner, self.engine_name()) {
+                    (Some(r), "cp-sat") => CpSat::new(r.clone(), 1, self.config.work_dir.clone()).check(),
+                    _ => Ok(()),
+                };
+                Ok(json!({ "engine": self.engine_name(), "ok": check.is_ok(), "error": check.err() }))
+            }
 
             // ---------- institute ----------
             "school" => self.school_summary(),
@@ -289,6 +297,14 @@ impl App {
         self.cancel.store(false, Ordering::Relaxed);
         let (job, school, cancel, config) = (self.job.clone(), self.school.clone(), self.cancel.clone(), self.config.clone());
         let use_cpsat = self.engine_name() == "cp-sat";
+        // A solver that cannot run would give drafts with every lesson unplaced: said at once.
+        if use_cpsat
+            && let Err(e) = CpSat::new(self.config.sat_runner.clone().unwrap(), 1, self.config.work_dir.clone()).check()
+        {
+            let mut j = self.job.lock().unwrap();
+            j.running = false;
+            return Err(err!("il motore di calcolo (CP-SAT) non funziona: {}. Prova a reinstallare l'app.", "the solver (CP-SAT) does not work: {}. Try reinstalling the app.", e));
+        }
         std::thread::spawn(move || {
             let engine: Box<dyn Engine> = if use_cpsat {
                 let mut e = CpSat::new(config.sat_runner.clone().unwrap(), Self::workers(), config.work_dir.clone());

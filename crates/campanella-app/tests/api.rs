@@ -188,3 +188,25 @@ fn one_generation_at_a_time() {
     assert_eq!(st["cancelled"], true);
     assert_eq!(st["made"], 0);
 }
+
+/// A sat_runner that cannot run is an error, not drafts with every lesson unplaced.
+#[test]
+fn broken_solver_is_an_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let broken = dir.path().join("sat_runner");
+    std::fs::write(&broken, "non sono un programma").unwrap();
+    let a = App::new(Config { sat_runner: Some(broken), work_dir: dir.path().join("work"), version: "0.0.0-test".into() });
+    assert_eq!(ok(&a, "info", Value::Null)["engine"], "cp-sat");
+    let s = ok(&a, "school_new", json!({ "path": dir.path().join("ic.campanella"), "name": "IC", "sample": true }));
+    assert!(fails(&a, "generate_start", json!({ "year": s["years"][0]["id"], "count": 1, "seconds": 5 })).contains("non funziona"));
+    assert_eq!(ok(&a, "generate_status", Value::Null)["running"], false);
+}
+
+/// The real sat_runner passes the check (with SAT_RUNNER set).
+#[test]
+#[ignore]
+fn real_solver_passes_the_check() {
+    let runner = std::env::var("SAT_RUNNER").expect("SAT_RUNNER");
+    let dir = tempfile::tempdir().unwrap();
+    orario_core::engines::cpsat::CpSat::new(runner.into(), 1, dir.path().to_path_buf()).check().unwrap();
+}

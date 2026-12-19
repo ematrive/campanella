@@ -59,8 +59,9 @@ jobs:
         run: |
           f=build/_deps/bzip2-src/CMakeLists.txt
           perl -pi -e 's/add_library\(BZip2 SHARED/add_library(BZip2 STATIC/' "$f"
-          grep -n "add_library(BZip2" "$f"
           cmake -S ortools -B build
+          grep -n "add_library(BZip2" "$f"
+          grep -q "add_library(BZip2 STATIC" "$f"
       - name: Compilazione di sat_runner
         shell: bash
         run: cmake --build build --config Release --target sat_runner --parallel 4
@@ -77,8 +78,8 @@ jobs:
           cat r.txt
           grep -q "status: OPTIMAL" r.txt
           # Nothing but system libraries.
-          if [[ "$RUNNER_OS" == macOS ]]; then otool -L "$exe"; ! otool -L "$exe" | grep -q "@rpath"; fi
-          if [[ "$RUNNER_OS" == Linux ]]; then ldd "$exe"; ! ldd "$exe" | grep -q "$PWD"; fi
+          if [[ "$RUNNER_OS" == macOS ]]; then otool -L "$exe"; if otool -L "$exe" | grep -q "@rpath"; then echo "librerie non di sistema"; exit 1; fi; fi
+          if [[ "$RUNNER_OS" == Linux ]]; then ldd "$exe"; if ldd "$exe" | grep -q "$PWD"; then echo "librerie non di sistema"; exit 1; fi; fi
           ls -l out
       - uses: actions/upload-artifact@v7
         with:

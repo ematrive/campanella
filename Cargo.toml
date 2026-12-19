@@ -2,6 +2,25 @@
 resolver = "3"
 members = ["crates/orario-core", "crates/campanella-app", "src-tauri"]
 
-# The solver's crates are slow without optimisation even in development.
-[profile.dev.package."*"]
+# The solver's crates are slow without optimisation even in development (only those: the
+# whole Tauri tree optimised would make every debug build much longer).
+[profile.dev.package.pumpkin-solver]
+opt-level = 2
+
+[profile.dev.package.pumpkin-core]
+opt-level = 2
+
+[profile.dev.package.pumpkin-checking]
+opt-level = 2
+
+[profile.dev.package.pumpkin-conflict-resolvers]
+opt-level = 2
+
+[profile.dev.package.pumpkin-constraints]
+opt-level = 2
+
+[profile.dev.package.pumpkin-propagators]
+opt-level = 2
+
+[profile.dev.package.orario-core]
 opt-level = 2
