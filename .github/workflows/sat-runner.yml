@@ -38,6 +38,13 @@ jobs:
       - name: Sorgenti di OR-Tools
         shell: bash
         run: git clone --depth 1 --branch "v$ORTOOLS_VERSION" https://github.com/google/or-tools.git ortools
+      # OR-Tools builds its dependencies (Abseil, Protobuf, RE2…) as shared libraries even when
+      # asked for static ones: made static here, so sat_runner is one program with nothing beside it.
+      - name: Dipendenze statiche
+        shell: bash
+        run: |
+          perl -pi -e 's/set\(BUILD_SHARED_LIBS ON\)/set(BUILD_SHARED_LIBS OFF)/; s/set\(protobuf_BUILD_SHARED_LIBS ON\)/set(protobuf_BUILD_SHARED_LIBS OFF)/' ortools/cmake/dependencies/CMakeLists.txt
+          grep -n "SHARED_LIBS" ortools/cmake/dependencies/CMakeLists.txt
       # Only what CP-SAT needs: no third-party MIP/LP solvers, samples, tests or other languages.
       - name: Configurazione
         shell: bash
