@@ -1,0 +1,14 @@
+node_modules
+dist
+target
+*.local
+.DS_Store
+.idea
+.vscode/*
+# Never commit keys, env files or real school data
+*.key
+.env
+.env.*
+*.orario
+dati/
+.claude/

@@ -1,0 +1,86 @@
+# Campanella — piano
+
+App desktop (Mac, poi Windows) per costruire l'orario settimanale di una scuola o di un istituto
+comprensivo (infanzia, primaria, secondaria di I grado, più plessi anche in paesi diversi).
+Dimensione tipica: fino a ~40 insegnanti, ~20 classi, 2–4 plessi.
+
+## Decisioni
+
+- **Stack come il progetto lezioni**: Tauri 2 + React 19 + Vite + Tailwind 4 + pnpm, backend
+  Rust 2024, interfaccia in italiano e inglese, aggiornamenti firmati, OpenRouter, chiave nel
+  portachiavi del sistema.
+- **Nucleo indipendente dall'interfaccia** (`crates/orario-core`): modello dei dati, controllo dei
+  vincoli (`eval.rs`), formulazione (`formulate.rs`), motori (`engines/`). Il controllo dei
+  vincoli serve sia per gli avvisi delle bozze sia per le modifiche a mano.
+- **Le assegnazioni insegnante → classe → materia → ore le inserisce l'utente**; l'app costruisce
+  l'orario settimanale.
+- **Ogni regola, anche obbligatoria, è una penalità**: il motore restituisce sempre una bozza; le
+  regole non rispettate diventano avvisi bloccanti, gravi o lievi. Le sovrapposizioni (classe,
+  insegnante, palestra, tempo di viaggio tra plessi) sono invece vincoli veri.
+- **L'AI traduce le regole scritte in italiano in vincoli del catalogo**, che l'utente conferma.
+  I nomi vengono anonimizzati prima di essere inviati a OpenRouter. L'app funziona senza AI.
+- **PDF** dalla stampa di pagine HTML (come lezioni).
+
+## Fase 0: prova dei motori (dicembre 2026)
+
+Scuola di prova `sample::comprensivo()`: infanzia (3 sezioni a turni), primaria (5 classi, 27 ore),
+secondaria in un altro paese (6 classi, 30 ore), insegnanti di religione e musica su due plessi.
+335 lezioni, ~12.600 variabili 0/1, ~4.600 vincoli. Stesso modello lineare per i due motori.
+
+| Motore | Modello, thread | Tempo | Risultato |
+|---|---|---|---|
+| Pumpkin 0.5 (Rust puro) | rilassato, 1 | 60 s | 60 avvisi bloccanti (lezioni non collocate) |
+| Pumpkin 0.5 | rigido poi rilassato, 1 | 60 + 60 s | nessuna soluzione |
+| CP-SAT 9.15 (`sat_runner`) | rigido, 1 | 60 s | 2 bloccanti, 26 gravi |
+| CP-SAT 9.15 | rigido, 6 | 30 s × 3 bozze | 0 bloccanti in ogni bozza, punteggio 160–261, bozze diverse quasi in ogni lezione |
+| CP-SAT 9.15, scenario impossibile | rigido, 8 | 30 s | viola solo le 6 ore minime inevitabili, indicando il vincolo |
+
+(Macchina di sviluppo Linux con 6 core.)
+
+**Scelta (provvisoria fino alla prova in CI su Mac e Windows): CP-SAT**, eseguito come programma separato (`sat_runner`, modello in formato testo,
+nessun collegamento C++ nel codice Rust). Pumpkin resta disponibile per i test senza OR-Tools.
+
+Accorgimenti emersi:
+- prima si cerca un orario con tutte le lezioni collocate; solo se non esiste si ammettono ore
+  scoperte (il modello rigido è molto più veloce da risolvere);
+- i cambi di plesso vanno contati esattamente (A→B→A = 2), non come numero di plessi;
+- i giorni liberi si contano solo tra i giorni di apertura dei plessi dell'insegnante;
+- la varietà tra le bozze viene dal seme casuale e da una piccola penalità per le lezioni nello
+  stesso posto delle bozze precedenti.
+
+Distribuzione (archivi ufficiali OR-Tools 9.15):
+- Linux: `sat_runner` + 89 librerie, 66 MB;
+- Mac arm64 e x86_64 (archivi separati): `sat_runner` c'è, macOS minimo 11.0 (come lezioni), ma
+  241 file di libreria, 78 MB per architettura;
+- Windows: `sat_runner.exe` + 14 DLL, ~90 MB.
+
+Proposta: un workflow CI che compila OR-Tools dai sorgenti con librerie statiche, solo
+`sat_runner`, una volta per versione (in cache), e per il Mac unisce le due architetture con
+`lipo`. Ripiego: includere le librerie precompilate come risorse dell'app.
+
+Problemi noti del nucleo, da sistemare prima dell'interfaccia di modifica:
+- un blocco su un'ora non ammessa (fuori dall'orario della classe) oggi viene ignorato in
+  silenzio, ma la lezione resta segnata come bloccata;
+- due blocchi in conflitto rendono impossibili entrambi i modelli: la bozza esce senza le altre
+  lezioni; serve un controllo dei blocchi prima di generare;
+- con plessi a orari molto diversi le ore buche si contano sulla griglia del plesso principale
+  (ragionevole, ma da verificare con orari veri).
+
+## Fasi
+
+0. Prova dei motori (fatta in locale) — da fare: impianto del progetto (Tauri, CI) da lezioni,
+   `sat_runner` compilato in CI per Mac e Windows.
+1. Anagrafiche: istituto, plessi, anni scolastici, insegnanti, classi, assegnazioni; copia
+   dall'anno precedente; import CSV.
+2. Vincoli da moduli guidati (catalogo) e avvisi in tempo reale.
+3. Generazione: N bozze in background con avanzamento, confronto, scelta del definitivo.
+4. Modifica a mano: griglia per classe, insegnante, plesso; trascina, scambia, blocca; avvisi in
+   tempo reale; «rigenera il resto».
+5. PDF e storico: per insegnante, per classe, per plesso; anni passati in sola lettura.
+6. AI: regole in linguaggio naturale → vincoli (anonimizzati, confermati); spiegazione degli avvisi.
+7. Cambi in corso d'anno: supplenze, nuove versioni dell'orario con meno spostamenti possibile.
+
+## Dati
+
+Un file SQLite per istituto, in una cartella scelta dall'utente (facile da copiare e salvare).
+Nel repository pubblico solo dati inventati.
