@@ -2,7 +2,7 @@
 // the versions kept before each mid-year change, which can be seen, printed or restored.
 import { ask } from "@tauri-apps/plugin-dialog";
 import { ArrowLeft, History, LifeBuoy, Pencil, RotateCcw, Save, Trash2, Undo2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { t } from "../../i18n";
 import { api, type Timetable, type Version, type VersionRow, type Year } from "../../lib/api";
 import { Modal } from "../../lib/Modal";
@@ -11,6 +11,7 @@ import { when } from "../drafts/Drafts";
 import { TimetablePane } from "../timetable/TimetablePane";
 import { CountBadges } from "../timetable/Warnings";
 import { WarningsHelp } from "../warnings/WarningsHelp";
+import { useOpenRequest } from "../../lib/pageContext";
 
 export function FinalPane({ year, school, onChanged, onClear, onDrafts }: { year: Year; school: string; onChanged: () => Promise<void>; onClear: () => void; onDrafts: () => void }) {
   const [editing, setEditing] = useState(false);
@@ -19,6 +20,7 @@ export function FinalPane({ year, school, onChanged, onClear, onDrafts }: { year
   const [viewing, setViewing] = useState<Version | null>(null);
   const [naming, setNaming] = useState<string | null>(null);
   const [help, setHelp] = useState(false);
+  useOpenRequest("remedies", useCallback(() => setHelp(true), []), !!year.final);
   const fin = year.final;
 
   useEffect(() => {

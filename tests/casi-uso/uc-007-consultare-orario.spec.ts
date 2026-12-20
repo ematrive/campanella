@@ -30,7 +30,8 @@ test("UC-007 Consultare l'orario per classe e per docente", async ({ page, app, 
   // A teacher with lessons in two plessi in this timetable: Prof. Religione, unless the draft
   // left their lessons out (Pumpkin on a busy computer may not place every lesson).
   type Y = { problem: { sites: { id: string; name: string }[]; classes: { id: string; site: string }[]; teachers: { id: string; name: string }[]; activities: { id: string; subject: string; classes: string[]; teachers: string[] }[] }; final: { timetable: { placements: { activity: string; slot: unknown }[] } } };
-  const y = await app.call<Y>("year", { id: (await app.call<{ years: { id: number }[] }>("school")).years[0].id });
+  const year = (await app.call<{ years: { id: number }[] }>("school")).years[0].id;
+  let y = await app.call<Y>("year", { id: year });
   const sitesOf = (teacher: string) => {
     const out = new Map<string, string>();
     for (const pl of y.final.timetable.placements) {
@@ -41,9 +42,22 @@ test("UC-007 Consultare l'orario per classe e per docente", async ({ page, app, 
     }
     return out;
   };
-  const who = [...y.problem.teachers].sort((a, b) => (a.id === "rel" ? -1 : b.id === "rel" ? 1 : 0)).find((x) => sitesOf(x.id).size >= 2)!;
+  const pick = () => [...y.problem.teachers].sort((a, b) => (a.id === "rel" ? -1 : b.id === "rel" ? 1 : 0)).find((x) => sitesOf(x.id).size >= 2);
+  let who = pick();
+  // Pumpkin in 10 seconds may leave out every lesson of the teachers in two plessi: another
+  // draft (a different seed), up to three times.
+  for (let i = 0; !who && i < 3; i++) {
+    await app.call("generate_start", { year, count: 1, seconds: 10 });
+    await expect.poll(async () => (await app.call<{ running: boolean }>("generate_status")).running, { timeout: 60_000 }).toBe(false);
+    const drafts = await app.call<{ id: number }[]>("drafts", { year });
+    await app.call("draft_choose", { id: drafts.at(-1)!.id });
+    y = await app.call<Y>("year", { id: year });
+    who = pick();
+  }
+  if (who) await page.reload();
   await test.step("4. Per docente: chi lavora in più plessi vede in che plesso è ogni lezione", async () => {
     expect(who, "nessun docente in orario in due plessi").toBeTruthy();
+    if (!who) return;
     await page.getByRole("tab", { name: T("Docenti") }).click();
     await page.getByLabel(T("Docente")).selectOption({ label: who.name });
     const week = page.locator("[data-week]");
@@ -55,6 +69,6 @@ test("UC-007 Consultare l'orario per classe e per docente", async ({ page, app, 
   });
   await test.step("5. L'ultima vista scelta resta al riavvio", async () => {
     await page.reload();
-    await expect(page.getByLabel(T("Docente"))).toHaveValue(who.id);
+    await expect(page.getByLabel(T("Docente"))).toHaveValue(who!.id);
   });
 });

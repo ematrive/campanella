@@ -95,5 +95,6 @@ pnpm docs:screenshots                                 # le immagini del manuale 
 | [UC-022](UC-022-confrontare-bozze.md) | Confrontare due bozze | Bozze |
 | [UC-023](UC-023-chiedi-alla-guida.md) | Chiedere alla guida | Aiuto |
 | [UC-024](UC-024-agente-installato.md) | Usare un agente installato al posto di OpenRouter | AI |
+| [UC-025](UC-025-assistente.md) | L'assistente, in ogni pagina | AI |
 
-Totale: 24 casi d'uso, tutti automatizzati.
+Totale: 25 casi d'uso, tutti automatizzati.

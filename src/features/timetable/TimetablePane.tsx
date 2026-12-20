@@ -2,6 +2,7 @@
 // the printouts.
 import { ChevronLeft, ChevronRight, Pin, PinOff, Printer } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { setPage } from "../../lib/pageContext";
 import { t } from "../../i18n";
 import { api, type Counts, type Move, type Problem, type Report, type Timetable } from "../../lib/api";
 import { applyMove, entities, togglePin, week, type LessonRef, type Mode } from "../../lib/grid";
@@ -32,6 +33,10 @@ export function TimetablePane({ problem, timetable, report, school, year, status
   const [picked, setPicked] = useState<Record<Mode, string | undefined>>({ class: saved.class, teacher: saved.teacher });
   const id = list.some((e) => e.id === picked[mode]) ? picked[mode]! : list[0]?.id;
   const ix = list.findIndex((e) => e.id === id);
+  useEffect(() => {
+    setPage({ teacher: mode === "teacher" ? (id ?? null) : null });
+    return () => setPage({ teacher: null });
+  }, [mode, id]);
   const choose = (m: Mode, v: string | undefined) => {
     const next = { ...picked, [m]: v };
     setPicked(next);

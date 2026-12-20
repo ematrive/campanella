@@ -548,6 +548,14 @@ fn fake_openrouter() -> (String, Seen) {
                     json!({ "summary": "A è meglio.", "points": [format!("{code} ci guadagna")] })
                 }
                 "guida" => json!({ "answer": format!("Vedi [Le regole](04-regole.md). {}", if user.contains("=== 04-regole.md ===") && !user.contains("![") { "ok" } else { "no" }) }),
+                "assistente" => {
+                    let code = user.split("La conversazione:").nth(1).unwrap_or_default().split(|c: char| !c.is_alphanumeric()).find(|w| w.len() > 1 && w.starts_with('D') && w[1..].chars().all(|x| x.is_ascii_digit())).unwrap_or("D1").to_string();
+                    json!({ "answer": format!("Per {code} usa **Nuova regola**."), "actions": [
+                        { "type": "add_rules", "teacher": code, "rules": [{ "type": "unavailable", "weight": "hard", "day": 0, "from": null, "to": "10:00" }] },
+                        { "type": "add_rules", "teacher": "D999", "rules": [] },
+                        { "type": "open_chapter", "file": "04-regole.md" }
+                    ] })
+                }
                 other => json!({ "error": format!("non previsto: {other}") }),
             };
             let answer = json!({ "choices": [{ "message": { "content": content.to_string() } }] });
@@ -741,4 +749,32 @@ fn rules_from_an_installed_agent() {
 
     assert!(fails(&a, "ai_rules", json!({ "year": year, "teacher": "bellandi", "text": "x", "engine": "codex" })).contains("non è installato"));
     assert!(fails(&a, "ai_rules", json!({ "year": year, "teacher": "bellandi", "text": "x" })).contains("chiave"));
+}
+
+/// The «Assistente»: the page and the question leave without names, the answer comes back with
+/// them; proposed actions are checked (an unknown teacher is dropped), nothing is saved.
+#[test]
+fn the_assistant_answers_on_the_page() {
+    let (url, seen) = fake_openrouter();
+    let dir = tempfile::tempdir().unwrap();
+    let (a, year) = ai_app(dir.path(), &url);
+    let chapters = json!([{ "file": "04-regole.md", "text": "# Le regole dei docenti\n\nTesto." }]);
+    let before = ok(&a, "year", json!({ "id": year }))["problem"]["constraints"].as_array().unwrap().len();
+    let r = ok(&a, "ai_chat", json!({
+        "messages": [{ "role": "user", "text": "Anna Bellandi il lunedì non può prima delle 10: come faccio?" }],
+        "page": { "view": "data", "year": year, "teacher": "bellandi" },
+        "chapters": chapters, "lang": "it"
+    }));
+    assert_eq!(r["answer"], "Per Anna Bellandi usa **Nuova regola**.");
+    let actions = r["actions"].as_array().unwrap();
+    assert_eq!(actions.len(), 2, "{r}");
+    assert_eq!(actions[0]["type"], "add_rules");
+    assert_eq!(actions[0]["teacher"], "bellandi");
+    assert_eq!(actions[0]["rules"][0]["text"]["it"], "Anna Bellandi: non disponibile il lunedì fino alle 10:00");
+    assert_eq!(actions[1]["title"], "Le regole dei docenti");
+    assert!(r["dropped"][0].as_str().unwrap().contains("D999"));
+    let body = seen.lock().unwrap()[0].to_string();
+    assert!(!body.contains("Bellandi") && body.contains("Docente in vista"), "{body}");
+    assert_eq!(ok(&a, "year", json!({ "id": year }))["problem"]["constraints"].as_array().unwrap().len(), before);
+    assert!(fails(&a, "ai_chat", json!({ "messages": [{ "role": "user", "text": " " }], "chapters": [] })).contains("domanda"));
 }

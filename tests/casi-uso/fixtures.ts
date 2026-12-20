@@ -102,6 +102,19 @@ function fakeOpenRouter(port: number, requests: AiRequest[]): Promise<Server> {
         return answer({ answer: ok ? (en ? "Use **New rule**. See [Teachers' rules](04-regole.md)." : "Usa **Nuova regola**. Vedi [Le regole dei docenti](04-regole.md).") : "?" });
       }
       if (kind === "prova") return answer({ ok: "sì" });
+      // The assistant: a question about a teacher (a code in the conversation) gets the rule
+      // «not before 10 on Monday» and the chapter on rules; one about warnings gets «Risolvi
+      // gli avvisi».
+      if (kind === "assistente") {
+        const asked = text.split("La conversazione:")[1] ?? "";
+        const code = asked.match(/\bD\d+\b/)?.[0];
+        const en = /Write the answer in English/.test(body.messages?.[0]?.content ?? "");
+        if (/avvisi|warnings/i.test(asked)) return answer({ answer: en ? "Try **Solve the warnings**." : "Prova **Risolvi gli avvisi**.", actions: [{ type: "open_remedies" }] });
+        return answer({
+          answer: en ? `For ${code} use **New rule**.` : `Per ${code} usa **Nuova regola**.`,
+          actions: code ? [{ type: "add_rules", teacher: code, rules: [{ type: "unavailable", weight: "hard", day: 0, from: null, to: "10:00" }] }, { type: "open_chapter", file: "04-regole.md" }] : [],
+        });
+      }
       if (kind === "confronto") {
         const code = text.match(/\bD\d+\b/)?.[0] ?? "nessuno";
         return answer({ summary: "A ≈ B", points: [`${code} +`] });

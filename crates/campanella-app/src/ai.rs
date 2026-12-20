@@ -449,7 +449,7 @@ fn explain_schema() -> Value {
     })
 }
 
-fn weight_it(w: Weight) -> &'static str {
+pub fn weight_it(w: Weight) -> &'static str {
     match w {
         Weight::Hard => "obbligatoria",
         Weight::High => "importante",

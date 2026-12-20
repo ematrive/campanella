@@ -2,7 +2,8 @@
 // words and turned into rules by the AI (without names; nothing is added before confirming).
 import { ask } from "@tauri-apps/plugin-dialog";
 import { Loader2, Pencil, Plus, Sparkles, Trash2, Users } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { setPage } from "../../lib/pageContext";
 import { t, tn } from "../../i18n";
 import { api, tx, type Constraint, type Problem, type Rule, type RuleProposal, type RuleType, type Weight, type Year } from "../../lib/api";
 import { aiModel } from "../../lib/aiModel";
@@ -282,6 +283,10 @@ function AiDialog({ year, teacher: first, onAdd, onClose }: { year: Year; teache
 export function RulesEditor({ year, save }: { year: Year; save: (p: Problem) => Promise<void> }) {
   const p = year.problem;
   const [who, setWho] = useState("");
+  useEffect(() => {
+    setPage({ teacher: who || null });
+    return () => setPage({ teacher: null });
+  }, [who]);
   const [editing, setEditing] = useState<{ c: Constraint; isNew: boolean } | null>(null);
   const [ai, setAi] = useState(false);
   const [batch, setBatch] = useState(false);

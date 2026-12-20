@@ -24,6 +24,7 @@ L'utente non sa come fare una cosa e preferisce chiederla a parole invece di cer
 
 ## Scenari alternativi
 - **A1 — Senza chiave**: la guida dice dove inserirla e «Chiedi» è disattivato.
+- **A2 — Con un istituto aperto**: «Chiedi alla guida» apre la colonna dell'assistente (UC-025), che sa anche in che pagina sei.
 
 ## Regole
 - Nessun dato della scuola: solo la domanda e il manuale (`ai_help`); l'interfaccia chiede di non scrivere nomi di docenti.

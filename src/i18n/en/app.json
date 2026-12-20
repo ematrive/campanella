@@ -161,7 +161,20 @@
   "installato": "installed",
   "non installato": "not installed",
   "come installarlo": "how to install it",
-  "L'agente installato sul computer risponde con il tuo abbonamento o piano gratuito, con il suo modello predefinito; valgono i suoi termini sui dati. Lavora in una cartella vuota, senza vedere i tuoi file; i nomi dei docenti partono come codici.": "The agent installed on the computer answers with your subscription or free plan, with its default model; its terms on data apply. It works in an empty folder, without seeing your files; teachers' names leave as codes.",
   "Prova": "Test",
-  "{name} non è installato su questo computer: scegli un altro motore dell'AI nelle Impostazioni.": "{name} is not installed on this computer: choose another AI engine in Settings."
+  "{name} non è installato su questo computer: scegli un altro motore dell'AI nelle Impostazioni.": "{name} is not installed on this computer: choose another AI engine in Settings.",
+  "Assistente": "Assistant",
+  "Nuova conversazione": "New conversation",
+  "Chiudi l'assistente": "Close the assistant",
+  "Chiedimi come fare una cosa in Campanella: vedo la pagina in cui sei e posso proporti azioni, che fai tu con un clic. I nomi dei docenti partono come codici.": "Ask me how to do something in Campanella: I see the page you are on and can propose actions, which you do with a click. Teachers' names leave as codes.",
+  "Proposte scartate: {list}.": "Proposals dropped: {list}.",
+  "Sto pensando…": "Thinking…",
+  "Scrivi all'assistente": "Write to the assistant",
+  "Per esempio: come do il venerdì libero a un docente?": "For example: how do I give a teacher Friday off?",
+  "Invia": "Send",
+  "Aggiunte.": "Added.",
+  "Leggi «{title}»": "Read “{title}”",
+  "Vai ai dati": "Go to the data",
+  "Vai all'orario definitivo": "Go to the final timetable",
+  "L'agente installato sul computer risponde con il tuo abbonamento o piano gratuito, con il suo modello predefinito; valgono i termini del suo servizio sui dati. Campanella lo avvia in una cartella temporanea vuota (Claude Code senza strumenti, Codex in sola lettura, Antigravity CLI nella sua sandbox); i nomi dei docenti partono come codici.": "The agent installed on the computer answers with your subscription or free plan, with its default model; the terms of its service on data apply. Campanella starts it in an empty temporary folder (Claude Code without tools, Codex read-only, Antigravity CLI in its sandbox); teachers' names leave as codes."
 }

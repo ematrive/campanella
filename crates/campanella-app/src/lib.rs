@@ -5,6 +5,7 @@ pub mod ai;
 pub mod api;
 pub mod backup;
 pub mod agents;
+pub mod assistant;
 pub mod compare;
 pub mod error;
 pub mod remedies;

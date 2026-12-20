@@ -649,6 +649,43 @@ impl App {
                 Ok(out)
             }
 
+            // The «Assistente» column: the manual, the page in view (names hidden) and the last
+            // messages; actions only proposed.
+            "ai_chat" => {
+                let messages: Vec<crate::assistant::Message> = arg(args, "messages")?;
+                let page: crate::assistant::Page = arg::<Option<crate::assistant::Page>>(args, "page")?.unwrap_or_default();
+                let chapters: Vec<ai::Chapter> = arg(args, "chapters")?;
+                let lang: String = arg::<Option<String>>(args, "lang")?.unwrap_or_else(|| "it".into());
+                if messages.last().is_none_or(|m| m.text.trim().is_empty()) {
+                    return Err(err!("scrivi la domanda", "write the question"));
+                }
+                let engine = self.ai_engine(args)?;
+                let model = engine.model().to_string();
+                // The year in view, with the timetable in view (a draft, or the final one).
+                let (problem, shown, drafts) = match page.year {
+                    Some(year) => self.with(|s| {
+                        let (_, p, fin, _) = s.year(year)?;
+                        let drafts = s.drafts(year)?.len();
+                        let shown = match (page.view.as_str(), page.draft) {
+                            ("drafts", Some(id)) => s.draft(id).ok().map(|d| (format!("bozza {}", s.drafts(year).map(|l| l.iter().position(|x| x.id == id).map_or(0, |i| i + 1)).unwrap_or(0)), d.timetable)),
+                            ("final", _) => fin.map(|t| ("orario definitivo".to_string(), t)),
+                            _ => None,
+                        };
+                        Ok((p, shown, drafts))
+                    })?,
+                    None => (Problem::default(), None, 0),
+                };
+                let report = shown.as_ref().map(|(_, t)| report_of(&problem, t));
+                let ps = ai::Pseudonyms::new(&problem);
+                let ctx = crate::assistant::context(&problem, &page, shown.as_ref().zip(report.as_ref()).map(|((w, t), r)| (w.as_str(), t, r)), drafts, &ps);
+                let sent = crate::assistant::conversation(&ctx, &messages, &ps);
+                let answer = engine.complete(&crate::assistant::body(&chapters, &sent, &lang, &model))?;
+                let warnings = report.as_ref().is_some_and(|r| r.violations.iter().any(|v| v.severity >= orario_core::eval::Severity::Serious));
+                let mut out = crate::assistant::answer(&problem, &ps, &chapters, warnings, drafts, &answer)?;
+                out["sent"] = json!(sent);
+                out["model"] = json!(engine.label());
+                Ok(out)
+            }
             // A question about using the app, answered from the manual (sent by the interface,
             // in its language); nothing about the school leaves.
             "ai_help" => {

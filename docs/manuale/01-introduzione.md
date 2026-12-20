@@ -22,19 +22,29 @@ La guida è sempre a portata di mano dal pulsante con il libro in alto a destra.
 
 ![La guida dentro l'app](img/guida.png)
 
-**Chiedi alla guida** risponde a una domanda scritta a parole («come faccio a dare il sabato libero a un docente?») con l'aiuto dell'AI: la risposta viene da questo manuale e finisce con i capitoli da leggere, che si aprono con un clic. All'AI arrivano solo la domanda e il manuale, niente dati della scuola: non scrivere nomi di docenti nella domanda. Serve la chiave di OpenRouter (vedi [Le regole dei docenti](04-regole.md)).
+**Chiedi alla guida** risponde a una domanda scritta a parole («come faccio a dare il sabato libero a un docente?») con l'aiuto dell'AI: la risposta viene da questo manuale e finisce con i capitoli da leggere, che si aprono con un clic. All'AI arrivano solo la domanda e il manuale, niente dati della scuola: non scrivere nomi di docenti nella domanda. Serve l'AI configurata in **Impostazioni** (vedi sotto). Con un istituto aperto, invece, **Chiedi alla guida** apre l'assistente (vedi sotto), che sa anche in che pagina sei.
 
 ![Chiedi alla guida](img/chiedi-alla-guida.png)
 
 ## L'AI in Campanella
 
-L'AI aiuta in cinque punti, sempre facoltativi: le regole scritte a parole e le [richieste di tutti](04-regole.md), la [spiegazione degli avvisi](06-orario-definitivo.md), il [riassunto del confronto tra bozze](05-bozze.md) e questa guida. Vale sempre lo stesso principio: l'AI propone, Campanella controlla e tu confermi. I nomi dei docenti non partono mai: al loro posto ci sono codici (D1, D2… o «[DOCENTE]»), e ogni finestra mostra il testo inviato. Senza AI tutto il resto funziona.
+L'AI aiuta in più punti, sempre facoltativi: le regole scritte a parole e le [richieste di tutti](04-regole.md), la [spiegazione degli avvisi](06-orario-definitivo.md), il [riassunto del confronto tra bozze](05-bozze.md), questa guida e l'assistente. Vale sempre lo stesso principio: l'AI propone, Campanella controlla e tu confermi. I nomi dei docenti non partono mai: al loro posto ci sono codici (D1, D2… o «[DOCENTE]»), e ogni finestra mostra il testo inviato. Senza AI tutto il resto funziona.
 
 In **Impostazioni**, **Chi risponde alle richieste all'AI** sceglie il motore:
 
 - **OpenRouter**, con una chiave (a consumo, pochi centesimi ogni cento richieste) e il modello scelto lì; le richieste chiedono a OpenRouter di non conservare i dati;
-- un **agente installato sul computer**: **Claude Code**, **Codex** (OpenAI) o **Antigravity CLI** (Google). Risponde con il tuo abbonamento o piano gratuito, senza chiave e senza crediti di OpenRouter, con il modello predefinito dell'agente; valgono i termini del suo servizio. Campanella lo avvia ogni volta in una cartella vuota, senza i tuoi file. Gli agenti non installati sono in grigio, con il link per installarli; dopo l'installazione aprili una volta nel terminale per accedere al tuo account.
+- un **agente installato sul computer**: **Claude Code**, **Codex** (OpenAI) o **Antigravity CLI** (Google). Risponde con il tuo abbonamento o piano gratuito, senza chiave e senza crediti di OpenRouter, con il modello predefinito dell'agente; valgono i termini del suo servizio. Campanella lo avvia ogni volta in una cartella temporanea vuota: Claude Code senza strumenti, Codex in sola lettura, Antigravity CLI nella sua sandbox. Restano agenti che girano sul tuo computer con il tuo account: i dati che ricevono sono già con i codici al posto dei nomi. Gli agenti non installati sono in grigio, con il link per installarli; dopo l'installazione aprili una volta nel terminale per accedere al tuo account.
 
 **Prova** manda una domanda minima al motore scelto e dice se risponde.
 
 ![La scelta del motore dell'AI](img/motore-ai.png)
+
+## L'assistente
+
+Il pulsante **Assistente** in alto apre a destra una colonna con una chat, che resta aperta mentre passi da una pagina all'altra. Chiedi come fare una cosa («come do il venerdì libero a un docente?», «perché ci sono avvisi gravi?»): l'assistente risponde a partire da questo manuale e da quello che stai guardando (la scheda, la bozza o l'orario definitivo con i suoi avvisi, il docente scelto con le sue regole).
+
+Sotto la risposta può proporre delle azioni: aprire un capitolo della guida, portarti a una pagina, aggiungere delle regole a un docente (si sceglie quali, e si aggiungono solo con **Aggiungi**), aprire **Risolvi gli avvisi** o il confronto tra due bozze. Non fa niente da solo: ogni azione è un pulsante che premi tu.
+
+![L'assistente accanto alle regole di un docente](img/assistente.png)
+
+Usa il motore scelto in **Impostazioni** (OpenRouter o un agente installato). Come sempre i nomi dei docenti partono come codici, e sotto ogni risposta c'è il testo inviato. La conversazione resta finché l'app è aperta; il cestino la azzera. Dalla guida, **Chiedi alla guida** apre l'assistente quando c'è un istituto aperto.

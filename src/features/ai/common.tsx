@@ -12,13 +12,27 @@ export function findAgents(again = false): Promise<Agent[]> {
   return agents;
 }
 
+const CHANGED = "campanella:ai-changed";
+/** Settings changed the engine or the key: open windows look again. */
+export const aiChanged = () => window.dispatchEvent(new CustomEvent(CHANGED));
+
 /** null while asking the backend. */
 export function useAiConfigured(): boolean | null {
   const [configured, setConfigured] = useState<boolean | null>(null);
   useEffect(() => {
-    const engine = aiEngine();
-    if (engine === "openrouter") api.aiStatus().then((s) => setConfigured(s.configured), () => setConfigured(false));
-    else findAgents().then((list) => setConfigured(!!list.find((a) => a.kind === engine)?.path));
+    let live = true;
+    const check = () => {
+      const engine = aiEngine();
+      const set = (v: boolean) => live && setConfigured(v);
+      if (engine === "openrouter") api.aiStatus().then((s) => set(s.configured), () => set(false));
+      else findAgents().then((list) => set(!!list.find((a) => a.kind === engine)?.path));
+    };
+    check();
+    window.addEventListener(CHANGED, check);
+    return () => {
+      live = false;
+      window.removeEventListener(CHANGED, check);
+    };
   }, []);
   return configured;
 }

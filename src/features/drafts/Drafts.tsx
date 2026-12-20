@@ -10,6 +10,7 @@ import { TimetablePane } from "../timetable/TimetablePane";
 import { CountBadges, Warnings } from "../timetable/Warnings";
 import { WarningsHelp } from "../warnings/WarningsHelp";
 import { CompareDialog } from "./CompareDialog";
+import { setPage, useOpenRequest } from "../../lib/pageContext";
 
 const SECONDS = [10, 30, 60, 120, 300];
 const PREFS = "campanella:generate";
@@ -36,6 +37,9 @@ export function Drafts({ year, school, info, onChanged }: { year: Year; school: 
   const [keep, setKeep] = useState(false);
   const [help, setHelp] = useState(false);
   const [comparing, setComparing] = useState(false);
+  useEffect(() => setPage({ draft: selected }), [selected]);
+  useOpenRequest("compare", useCallback(() => setComparing(true), []), !!draft && drafts.length > 1);
+  useOpenRequest("remedies", useCallback(() => setHelp(true), []), !!draft);
   const wasRunning = useRef(false);
 
   const load = useCallback(async () => {

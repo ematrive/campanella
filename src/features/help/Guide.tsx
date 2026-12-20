@@ -23,7 +23,7 @@ export interface Chapter {
 const folder = () => (uiLang() === "en" ? "manual" : "manuale");
 
 /** The chapters in the interface language (read again when the app mounts with a new one). */
-function chapters(): Chapter[] {
+export function chapters(): Chapter[] {
   const dir = `../../../docs/${folder()}/`;
   return Object.entries(pages)
     .filter(([path]) => path.startsWith(dir))
@@ -39,7 +39,8 @@ const imageUrl = (src: string) => {
 
 const LAST = "campanella:guide";
 
-export function Guide({ onClose }: { onClose: () => void }) {
+/** `onAssistant`: with an institute open, «Chiedi alla guida» opens the «Assistente» column. */
+export function Guide({ onClose, onAssistant }: { onClose: () => void; onAssistant?: () => void }) {
   const CHAPTERS = useMemo(chapters, []);
   const [file, setFile] = useState(() => {
     try {
@@ -107,7 +108,7 @@ export function Guide({ onClose }: { onClose: () => void }) {
           </div>
           <div className="space-y-2 px-3 pb-2">
             <input className="field" placeholder={t("Cerca nella guida")} value={q} onChange={(e) => setQ(e.target.value)} />
-            <button className={`btn w-full ${asking ? "btn-primary" : ""}`} onClick={() => setAsking(true)}>
+            <button className={`btn w-full ${asking ? "btn-primary" : ""}`} onClick={() => (onAssistant ? onAssistant() : setAsking(true))}>
               <Sparkles className="size-4" /> {t("Chiedi alla guida")}
             </button>
           </div>

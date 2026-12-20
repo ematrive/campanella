@@ -32,7 +32,8 @@ pub const ALL: [Kind; 3] = [Kind::Claude, Kind::Codex, Kind::Agy];
 
 /// How long one answer may take.
 const TIMEOUT: Duration = Duration::from_secs(240);
-/// Longer prompts go to Antigravity in a file (it takes the prompt as an argument).
+/// On Windows a command line holds about 32 000 characters: longer prompts go to Antigravity
+/// (which takes the prompt as an argument) in a file of the folder.
 const LONG: usize = 24_000;
 
 impl Kind {
@@ -173,21 +174,18 @@ fn run(c: &mut Command, input: Option<&str>, limit: Duration) -> std::io::Result
     let out = pipe(child.stdout.take().map(|s| Box::new(s) as Box<dyn Read + Send>));
     let errs = pipe(child.stderr.take().map(|s| Box::new(s) as Box<dyn Read + Send>));
     let start = Instant::now();
-    let status = loop {
+    loop {
         if let Some(s) = child.try_wait()? {
-            break Some(s);
+            return Ok((s.success(), out.join().unwrap_or_default(), errs.join().unwrap_or_default()));
         }
         if start.elapsed() > limit {
+            // The readers are left behind: a process started by the agent (node behind an npm
+            // shim) may keep the pipes open after the agent is killed.
             let _ = child.kill();
             let _ = child.wait();
-            break None;
+            return Err(std::io::Error::new(std::io::ErrorKind::TimedOut, "timeout"));
         }
         std::thread::sleep(Duration::from_millis(50));
-    };
-    let (out, errs) = (out.join().unwrap_or_default(), errs.join().unwrap_or_default());
-    match status {
-        Some(s) => Ok((s.success(), out, errs)),
-        None => Err(std::io::Error::new(std::io::ErrorKind::TimedOut, "timeout")),
     }
 }
 
@@ -239,12 +237,12 @@ pub fn args(kind: Kind, dir: &Path, prompt: &str) -> Vec<OsString> {
         }
         Kind::Agy => {
             push("-p");
-            if prompt.len() > LONG {
+            if cfg!(windows) && prompt.len() > LONG {
                 push("Leggi il file richiesta.md in questa cartella e fai quello che chiede.");
             } else {
                 push(prompt);
             }
-            for s in ["--output-format", "json", "--json-schema"] {
+            for s in ["--sandbox", "--output-format", "json", "--json-schema"] {
                 a.push(s.into());
             }
             a.push(schema_file.into_os_string());
@@ -259,7 +257,7 @@ pub fn complete(kind: Kind, program: &Path, body: &Value) -> Result<Value> {
     let dir = Scratch::new().map_err(|e| err!("cartella temporanea: {}", "temporary folder: {}", e))?;
     let text = prompt(body);
     std::fs::write(dir.path().join("schema.json"), serde_json::to_string(&schema(body)).unwrap_or_default()).map_err(|e| err!("cartella temporanea: {}", "temporary folder: {}", e))?;
-    if kind == Kind::Agy && text.len() > LONG {
+    if kind == Kind::Agy && cfg!(windows) && text.len() > LONG {
         std::fs::write(dir.path().join("richiesta.md"), &text).map_err(|e| err!("cartella temporanea: {}", "temporary folder: {}", e))?;
     }
     let mut c = command(program);
@@ -377,7 +375,8 @@ mod tests {
         assert_eq!(&agy[..2], ["-p", "testo"]);
         assert!(agy.last().unwrap().ends_with("schema.json"));
         let long = args(Kind::Agy, dir.path(), &"x".repeat(LONG + 1));
-        assert!(long[1].to_string_lossy().contains("richiesta.md"));
+        assert_eq!(long[1].to_string_lossy().contains("richiesta.md"), cfg!(windows));
+        assert!(agy.contains(&"--sandbox".to_string()));
     }
 
     #[test]

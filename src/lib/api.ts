@@ -312,6 +312,8 @@ export const api = {
   remediesCancel: () => call<null>("remedies_cancel"),
   remediesApply: (year: number, index: number) => call<{ draft: number }>("remedies_apply", { year, index }),
   aiExplain: (year: number, draft: number | null, lang: string, model: string) => call<Explanation>("ai_explain", { year, draft, lang, model: model || null }),
+  aiChat: (messages: { role: string; text: string }[], page: { view: string; year: number | null; draft: number | null; teacher: string | null }, chapters: { file: string; text: string }[], lang: string, model: string) =>
+    call<{ answer: string; actions: unknown[]; dropped: string[]; sent: string; model: string }>("ai_chat", { messages, page, chapters, lang, model: model || null }),
   aiHelp: (question: string, chapters: { file: string; text: string }[], lang: string, model: string) => call<{ answer: string; model: string }>("ai_help", { question, chapters, lang, model: model || null }),
   draftsCompare: (a: number, b: number) => call<Comparison>("drafts_compare", { a, b }),
   aiCompare: (a: number, b: number, lang: string, model: string) => call<{ summary: string; points: string[]; sent: string; model: string }>("ai_compare", { a, b, lang, model: model || null }),

@@ -1,7 +1,8 @@
 import { ask } from "@tauri-apps/plugin-dialog";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
-import { Archive, BellRing, BookOpen, CalendarPlus, LogOut, Pencil, Settings as SettingsIcon, Trash2 } from "lucide-react";
+import { Archive, BellRing, BookOpen, CalendarPlus, LogOut, Pencil, Settings as SettingsIcon, Sparkles, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Assistant } from "./features/assistant/Assistant";
 import { DataPane } from "./features/data/DataPane";
 import { Drafts } from "./features/drafts/Drafts";
 import { Guide } from "./features/help/Guide";
@@ -16,6 +17,7 @@ import { readRecent, rememberRecent } from "./lib/recent";
 import { Toasts, toast } from "./lib/toast";
 import { updatedFrom } from "./lib/changelog";
 import { checkForUpdate } from "./lib/update";
+import { setPage } from "./lib/pageContext";
 
 // Once per start (not per render): the version used last time, if the app was updated since.
 const updatedSince = updatedFrom(__APP_VERSION__);
@@ -31,6 +33,8 @@ export function nextYearName(name: string | undefined): string {
   return `${y}/${String((y + 1) % 100).padStart(2, "0")}`;
 }
 
+const ASSISTANT = "campanella:assistant";
+
 export default function App() {
   const [info, setInfo] = useState<Info | null>(null);
   const [school, setSchool] = useState<School | null>(null);
@@ -39,6 +43,30 @@ export default function App() {
   const [year, setYear] = useState<Year | null>(null);
   const [tab, setTab] = useState<Tab>("data");
   const [guide, setGuide] = useState(false);
+  // The «Assistente» column: open or closed, as it was left.
+  const [assistant, setAssistant] = useState(() => {
+    try {
+      return localStorage.getItem(ASSISTANT) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const showAssistant = (on: boolean) => {
+    setAssistant(on);
+    try {
+      localStorage.setItem(ASSISTANT, on ? "1" : "0");
+    } catch {
+      /* not persisted */
+    }
+  };
+  const openChapter = (file: string) => {
+    try {
+      localStorage.setItem("campanella:guide", file);
+    } catch {
+      /* the guide opens where it was */
+    }
+    setGuide(true);
+  };
   const [settings, setSettings] = useState(false);
   // What's new: after an update, the releases since the version used last time.
   const [news, setNews] = useState<{ since?: string } | null>(updatedSince ? { since: updatedSince } : null);
@@ -78,6 +106,8 @@ export default function App() {
 
   // Loads of the year can overlap (end of a generation, a choice, an edit): only the latest counts.
   const yearLoad = useRef(0);
+  useEffect(() => setPage({ view: tab, year: yearId, ...(tab === "drafts" ? {} : { draft: null }) }), [tab, yearId]);
+
   const loadYear = useCallback(async () => {
     const n = ++yearLoad.current;
     if (yearId === null) return setYear(null);
@@ -172,7 +202,19 @@ export default function App() {
 
   const overlays = (
     <>
-      {guide && <Guide onClose={() => setGuide(false)} />}
+      {guide && (
+        <Guide
+          onClose={() => setGuide(false)}
+          onAssistant={
+            school
+              ? () => {
+                  setGuide(false);
+                  showAssistant(true);
+                }
+              : undefined
+          }
+        />
+      )}
       {settings && (
         <SettingsDialog
           info={info}
@@ -240,6 +282,9 @@ export default function App() {
         <button className="btn btn-icon" title={t("Backup")} onClick={backup}>
           <Archive className="size-4" />
         </button>
+        <button className={`btn ${assistant ? "btn-primary" : ""}`} aria-pressed={assistant} onClick={() => showAssistant(!assistant)}>
+          <Sparkles className="size-4" /> {t("Assistente")}
+        </button>
         <button className="btn btn-icon" title={t("Guida")} onClick={() => setGuide(true)}>
           <BookOpen className="size-4" />
         </button>
@@ -251,6 +296,8 @@ export default function App() {
         </button>
       </header>
 
+      <div className="flex min-h-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col">
       {!year ? (
         <div className="flex flex-1 items-center justify-center p-8 text-center text-zinc-500">
           <div>
@@ -280,6 +327,9 @@ export default function App() {
           </div>
         </main>
       )}
+      </div>
+      {assistant && <Assistant scope={`${school.path}#${yearId}`} year={year} onClose={() => showAssistant(false)} onGo={setTab} onChapter={openChapter} onSaved={refresh} />}
+      </div>
 
       {yearDialog && (
         <Modal

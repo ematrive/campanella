@@ -27,7 +27,7 @@ Il referente ha già un abbonamento o un piano gratuito di Claude Code, Codex o 
 - **A2 — Agente scelto e poi disinstallato**: le finestre dell'AI dicono che non è installato e di sceglierne un altro.
 
 ## Regole
-- L'agente gira in una cartella temporanea vuota, con strumenti spenti dove l'agente lo permette (Claude Code `--tools ""`, Codex `--sandbox read-only`), senza salvare la sessione; istruzioni, dati e schema della risposta in un solo testo (stdin; per Antigravity come argomento o, se lungo, in un file della cartella).
+- L'agente gira in una cartella temporanea vuota: Claude Code senza strumenti (`--tools ""`) e senza salvare la sessione, Codex `--sandbox read-only --ephemeral`, Antigravity CLI `--sandbox`; istruzioni, dati e schema della risposta in un solo testo (stdin; per Antigravity come argomento o, su Windows se lungo, in un file della cartella).
 - L'agente si cerca nel PATH, nel PATH della shell di login e nelle cartelle degli installatori: un'app aperta dal Dock non ha il PATH del terminale.
 - Pseudonimi come per OpenRouter; con gli agenti valgono i termini del loro servizio.
 

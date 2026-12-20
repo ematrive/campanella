@@ -9,7 +9,7 @@ import { api, type Agent, type Info } from "../../lib/api";
 import { Modal } from "../../lib/Modal";
 import { setTheme, useTheme, type Theme } from "../../lib/theme";
 import { toast } from "../../lib/toast";
-import { findAgents } from "../ai/common";
+import { aiChanged, findAgents } from "../ai/common";
 
 /** OpenRouter or one of the agents found on the computer, and «Prova». */
 function AiEngineChoice() {
@@ -22,6 +22,7 @@ function AiEngineChoice() {
   const choose = (e: AiEngine) => {
     setEngine(e);
     setAiEngine(e);
+    aiChanged();
   };
   const test = async () => {
     setTesting(true);
@@ -70,7 +71,7 @@ function AiEngineChoice() {
           <AiKey />
         </div>
       ) : (
-        <p className="mt-2 text-xs text-zinc-500">{t("L'agente installato sul computer risponde con il tuo abbonamento o piano gratuito, con il suo modello predefinito; valgono i suoi termini sui dati. Lavora in una cartella vuota, senza vedere i tuoi file; i nomi dei docenti partono come codici.")}</p>
+        <p className="mt-2 text-xs text-zinc-500">{t("L'agente installato sul computer risponde con il tuo abbonamento o piano gratuito, con il suo modello predefinito; valgono i termini del suo servizio sui dati. Campanella lo avvia in una cartella temporanea vuota (Claude Code senza strumenti, Codex in sola lettura, Antigravity CLI nella sua sandbox); i nomi dei docenti partono come codici.")}</p>
       )}
       <button className="btn btn-sm mt-2" disabled={testing} onClick={test}>
         {testing && <Loader2 className="size-4 animate-spin" />} {t("Prova")}
@@ -97,6 +98,7 @@ function AiKey() {
       await api.aiKeySet(k);
       setConfigured(!!k);
       setKey("");
+      aiChanged();
       toast(k ? t("Chiave salvata nel portachiavi del sistema.") : t("Chiave tolta."));
     } catch (e) {
       toast((e as Error).message, "error");
