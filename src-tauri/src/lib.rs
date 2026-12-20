@@ -30,6 +30,30 @@ fn sat_runner() -> Option<PathBuf> {
     p.is_file().then_some(p)
 }
 
+/// A crash of the backend leaves a line in `campanella.log` (macOS: ~/Library/Logs/
+/// app.campanella.desktop), with the start of each session: something to send when the app does
+/// not work on someone's computer.
+fn log_to_file(dir: Option<PathBuf>) {
+    let Some(dir) = dir else { return };
+    if std::fs::create_dir_all(&dir).is_err() {
+        return;
+    }
+    let file = dir.join("campanella.log");
+    let write = move |line: &str| {
+        use std::io::Write;
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&file) {
+            let _ = writeln!(f, "{line}");
+        }
+    };
+    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    write(&format!("avvio {} (unix {secs}), {} {}, sat_runner: {:?}", env!("CARGO_PKG_VERSION"), std::env::consts::OS, std::env::consts::ARCH, sat_runner()));
+    let previous = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        write(&format!("errore: {info}"));
+        previous(info);
+    }));
+}
+
 pub fn run() {
     // Development only: the OpenRouter key can come from a `.env` file (OPENROUTER_API_KEY) in
     // the project folder. The released app reads the key from the keychain only.
@@ -41,6 +65,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
+            log_to_file(app.path().app_log_dir().ok());
             let work_dir = app.path().app_cache_dir().unwrap_or_else(|_| std::env::temp_dir()).join("solver");
             let mut config = Config::new(sat_runner(), work_dir, &app.package_info().version.to_string());
             config.secrets = Arc::new(secrets::Keychain::default());

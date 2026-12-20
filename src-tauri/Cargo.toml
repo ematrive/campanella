@@ -1,6 +1,6 @@
 [package]
 name = "campanella"
-version = "0.2.0"
+version = "0.2.1"
 description = "Campanella: orario settimanale dei docenti"
 edition = "2024"
 license = "MIT"
@@ -15,7 +15,8 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 campanella-app = { path = "../crates/campanella-app" }
-tauri = { version = "2", features = [] }
+# devtools: right click → Inspect Element in the installed app too (diagnosis on users' Macs).
+tauri = { version = "2", features = ["devtools"] }
 tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-updater = "2"

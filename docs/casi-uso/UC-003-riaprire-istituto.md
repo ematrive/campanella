@@ -27,6 +27,7 @@ L'utente riprende il lavoro, anche dopo aver chiuso l'app.
 - **A1 — Togliere dall'elenco**: la crocetta toglie l'istituto dagli «Aperti di recente»; il file resta.
 - **A2 — Estensione vecchia**: un file `.campanella` (Campanella 0.1) si apre come un `.cmpn`; lo stesso vale per i backup `.campanella-backup`.
 - **E1 — File non di Campanella**: l'app rifiuta un file che non è un archivio di Campanella, con un messaggio, e resta sul benvenuto.
+- **E3 — L'interfaccia non parte**: se lo script dell'interfaccia non si carica, o c'è un errore prima che compaia, o l'avvio non finisce entro 20 secondi, la finestra mostra «Campanella non è riuscita ad avviarsi» con il testo dell'errore da copiare, invece di restare vuota (o nera, col tema scuro).
 - **E2 — File di una versione più nuova**: l'app chiede di aggiornarsi (verificato dal test del backend, non da questo).
 
 ## Regole
@@ -38,6 +39,7 @@ L'utente riprende il lavoro, anche dopo aver chiuso l'app.
 - [x] E1: messaggio «non è un archivio di Campanella».
 - [x] A1: l'elenco dei recenti sparisce quando è vuoto.
 - [x] A2: un file `vecchio.campanella` si apre.
+- [x] E3: con lo script principale bloccato compare il riquadro, con l'indirizzo dello script che non si carica.
 
 ## Riferimenti
 - Interfaccia: `src/features/welcome/Welcome.tsx`, `src/lib/recent.ts`, avvio in `src/App.tsx`

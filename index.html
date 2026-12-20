@@ -13,6 +13,53 @@
         document.documentElement.style.colorScheme = dark ? "dark" : "light";
       } catch (e) {}
     </script>
+    <script>
+      // If the interface does not start (a script that does not load, an error before React
+      // draws, a start that never ends), say so in words instead of leaving an empty window.
+      // Plain script, in both languages: nothing of the app may be needed here.
+      (function () {
+        var shown = false;
+        window.__campanellaFailed = function (what) {
+          if (shown) return;
+          shown = true;
+          var box = document.createElement("div");
+          box.setAttribute("data-startup-error", "");
+          box.style.cssText = "position:fixed;inset:0;z-index:9999;overflow:auto;padding:32px;font:14px/1.5 -apple-system,system-ui,sans-serif;background:#fff;color:#18181b";
+          var h = document.createElement("h1");
+          h.style.cssText = "font-size:20px;margin:0 0 8px";
+          h.textContent = "Campanella non è riuscita ad avviarsi / Campanella could not start";
+          var p = document.createElement("p");
+          p.textContent = "Copia il testo qui sotto e mandalo a chi ti ha dato l'app (anche una foto va bene). / Copy the text below and send it to whoever gave you the app (a photo is fine too).";
+          var t = document.createElement("textarea");
+          t.readOnly = true;
+          t.style.cssText = "width:100%;height:220px;font:12px ui-monospace,monospace;margin-top:8px";
+          t.value = what + "\n\n" + navigator.userAgent + "\n" + location.href;
+          box.appendChild(h);
+          box.appendChild(p);
+          box.appendChild(t);
+          document.body.appendChild(box);
+        };
+        var said = function (e) {
+          return e && (e.stack || e.message) ? String(e.stack || e.message) : String(e);
+        };
+        // Capture: a module that fails to load fires `error` on its <script>, not on window.
+        window.addEventListener(
+          "error",
+          function (e) {
+            var src = e.target && e.target.src;
+            if (src) window.__campanellaFailed("Non si carica / does not load: " + src);
+            else if (!window.__campanellaStarted) window.__campanellaFailed(said(e.error || e.message));
+          },
+          true,
+        );
+        window.addEventListener("unhandledrejection", function (e) {
+          if (!window.__campanellaStarted) window.__campanellaFailed(said(e.reason));
+        });
+        setTimeout(function () {
+          if (!window.__campanellaStarted) window.__campanellaFailed("L'interfaccia non è partita entro 20 secondi / The interface did not start within 20 seconds");
+        }, 20000);
+      })();
+    </script>
   </head>
 
   <body>

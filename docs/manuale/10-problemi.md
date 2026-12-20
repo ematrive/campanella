@@ -4,6 +4,10 @@
 
 Campanella non è firmata da Apple. La prima volta: clic destro sull'app → **Apri** → **Apri**. Se macOS dice che l'app «è danneggiata» o non offre «Apri»: Impostazioni di Sistema → Privacy e sicurezza → in fondo **Apri comunque**.
 
+## La finestra resta vuota o nera
+
+Se l'interfaccia non riesce a partire, dopo al massimo 20 secondi la finestra mostra **Campanella non è riuscita ad avviarsi** con il testo dell'errore: copialo (o fai una foto) e mandalo a chi ti ha dato l'app. Serve anche il file `campanella.log`, che sul Mac sta in `~/Library/Logs/app.campanella.desktop` (nel Finder: Vai → Vai alla cartella…). Campanella usa il motore di Safari: su Mac serve Safari 16.4 o più nuovo (Aggiornamento Software).
+
 ## «Motore di riserva in uso»
 
 Campanella calcola gli orari con CP-SAT (OR-Tools di Google), che viaggia insieme all'app. Se non lo trova usa un motore di riserva, più lento e con bozze peggiori, e lo dice nella scheda Bozze e in Impostazioni. Reinstallare l'app di solito risolve.

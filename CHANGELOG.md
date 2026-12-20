@@ -1,5 +1,9 @@
 # Novità
 
+## 0.2.1 — 20 dicembre 2026
+
+- Se l'interfaccia non riesce a partire, la finestra lo dice e mostra l'errore da mandare, invece di restare vuota o nera; gli errori del programma finiscono anche in `campanella.log`.
+
 ## 0.2.0 — 20 dicembre 2026
 
 - Richieste di tutti i docenti in una volta: si incollano le risposte di un modulo, le email o gli appunti e l'AI propone le regole docente per docente (i nomi partono come codici D1, D2…).

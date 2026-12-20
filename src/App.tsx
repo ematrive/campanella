@@ -231,6 +231,7 @@ export default function App() {
   );
 
   if (!ready) return null;
+  window.__campanellaStarted = true;
   if (!school)
     return (
       <>

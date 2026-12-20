@@ -1,5 +1,9 @@
 # What's new
 
+## 0.2.1 — 20 December 2026
+
+- If the interface cannot start, the window says so and shows the error to send, instead of staying empty or black; the program's errors also go to `campanella.log`.
+
 ## 0.2.0 — 20 December 2026
 
 - All the teachers' requests at once: paste a form's answers, emails or notes and the AI proposes the rules teacher by teacher (names leave as codes D1, D2…).

@@ -4,6 +4,10 @@
 
 Campanella is not signed by Apple. The first time: right-click the app → **Open** → **Open**. If macOS says the app "is damaged" or does not offer "Open": System Settings → Privacy & Security → at the bottom **Open Anyway**.
 
+## The window stays empty or black
+
+If the interface cannot start, after at most 20 seconds the window shows **Campanella could not start** with the text of the error: copy it (or take a photo) and send it to whoever gave you the app. The `campanella.log` file helps too: on the Mac it is in `~/Library/Logs/app.campanella.desktop` (in the Finder: Go → Go to Folder…). Campanella uses Safari's engine: on the Mac it needs Safari 16.4 or newer (Software Update).
+
 ## "Fallback engine in use"
 
 Campanella computes timetables with CP-SAT (Google's OR-Tools), which ships with the app. If it does not find it, it uses a fallback engine, slower and with worse drafts, and says so in the Drafts tab and in Settings. Reinstalling the app usually fixes it.
