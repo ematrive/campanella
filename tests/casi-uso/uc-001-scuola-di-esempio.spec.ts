@@ -8,7 +8,7 @@ test("UC-001 Provare l'app con la scuola di esempio", async ({ page, app, shot }
     await shot("benvenuto");
   });
   const file = await test.step("2. «Prova con la scuola di esempio» chiede dove salvare il file", async () => {
-    const f = await app.answerFile("esempio.campanella");
+    const f = await app.answerFile("esempio.cmpn");
     await page.getByRole("button", { name: T("Prova con la scuola di esempio") }).click();
     return f;
   });

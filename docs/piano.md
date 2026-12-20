@@ -101,7 +101,7 @@ Stato al 20/12/2026 (casi d'uso UC-011…UC-018):
 - Fase 7: sostituzione di un docente con versione automatica; nuove bozze che partono dal
   definitivo e cambiano il meno possibile (ogni spostamento costa, CP-SAT parte dal definitivo con
   `solution_hint`; con Pumpkin la bozza resta quella di partenza se non trova di meglio).
-- In più: backup e ripristino in un file `.campanella-backup`; demo per i docenti (due plessi di
+- In più: backup e ripristino in un file `.cmpn-backup`; demo per i docenti (due plessi di
   secondaria, `crates/orario-core/src/demo.rs`, file pronto in `demo/`, rigenerato da
   `examples/demo-backup.rs`).
 

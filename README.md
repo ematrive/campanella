@@ -11,7 +11,7 @@ different towns). Desktop app for Mac and Windows.
 - Generazione automatica di più bozze con CP-SAT (OR-Tools), con avvisi gravi o lievi per i vincoli non rispettati.
 - Regole per docente: giorni liberi, indisponibilità, ore buche, cambi di plesso, tempi di viaggio; anche scritte a parole (AI tramite OpenRouter, nomi anonimizzati).
 - Modifica a mano, storico delle versioni, sostituzioni durante l'anno, backup e ripristino.
-- Demo per presentare l'app: [`demo/demo-secondaria.campanella-backup`](demo/demo-secondaria.campanella-backup) (anche dal pulsante «Demo per i docenti»).
+- Demo per presentare l'app: [`demo/demo-secondaria.cmpn-backup`](demo/demo-secondaria.cmpn-backup) (anche dal pulsante «Demo per i docenti»).
 - Manuale / user guide: [`docs/manuale`](docs/manuale/01-introduzione.md) · [`docs/manual`](docs/manual/01-introduzione.md) (anche dentro l'app / also inside the app).
 - Casi d'uso, ognuno con il suo test automatico: [`docs/casi-uso`](docs/casi-uso/00-introduzione.md).
 - Piano e decisioni: [`docs/piano.md`](docs/piano.md); rilascio: [`docs/rilascio.md`](docs/rilascio.md).

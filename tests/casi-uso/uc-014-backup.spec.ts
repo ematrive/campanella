@@ -4,8 +4,8 @@ import { expect, L, openDemo, T, test } from "./fixtures";
 test("UC-014 Fare un backup e ripristinarlo", async ({ page, app, shot }) => {
   await openDemo(page, app);
   let backup = "";
-  await test.step("1. Il pulsante Backup salva tutto l'istituto in un file .campanella-backup", async () => {
-    backup = await app.answerFile("copia.campanella-backup");
+  await test.step("1. Il pulsante Backup salva tutto l'istituto in un file .cmpn-backup", async () => {
+    backup = await app.answerFile("copia.cmpn-backup");
     await page.getByTitle(T("Backup")).click();
     await expect(page.getByText(T("Backup salvato: {path}", { path: backup }))).toBeVisible();
     const b = JSON.parse(readFileSync(backup, "utf8"));
@@ -22,7 +22,7 @@ test("UC-014 Fare un backup e ripristinarlo", async ({ page, app, shot }) => {
     await shot("ripristino");
   });
   await test.step("3. «Ripristina» chiede dove salvare l'istituto e lo apre, con bozze e orario definitivo", async () => {
-    await app.answerFile("ripristinato.campanella");
+    await app.answerFile("ripristinato.cmpn");
     await page.getByRole("button", { name: T("Ripristina"), exact: true }).click();
     await expect(page.getByText(T("Istituto ripristinato dal backup."))).toBeVisible();
     await expect(page.locator("[data-school-name]")).toHaveText(T("Istituto comprensivo di Valfiorita (demo)"));
@@ -38,7 +38,7 @@ test("UC-014 Fare un backup e ripristinarlo", async ({ page, app, shot }) => {
     await page.getByTitle(T("Chiudi istituto")).click();
     await app.answerFile(backup);
     await page.getByRole("button", { name: T("Ripristina da un backup…") }).click();
-    await app.answerFile("ripristinato.campanella");
+    await app.answerFile("ripristinato.cmpn");
     await page.getByRole("button", { name: T("Ripristina"), exact: true }).click();
     await page.getByRole("button", { name: T("Dati") }).click();
     await page.locator("[data-part='teachers']").click();
@@ -46,7 +46,7 @@ test("UC-014 Fare un backup e ripristinarlo", async ({ page, app, shot }) => {
   });
   await test.step("E1. Un file che non è un backup: l'app lo dice", async () => {
     await page.getByTitle(T("Chiudi istituto")).click();
-    await app.answerFile("ripristinato.campanella");
+    await app.answerFile("ripristinato.cmpn");
     await page.getByRole("button", { name: T("Ripristina da un backup…") }).click();
     await expect(page.getByText(L("non è un backup di Campanella", "not a Campanella backup"))).toBeVisible();
     await expect(page.locator("[data-backup-info]")).toHaveCount(0);

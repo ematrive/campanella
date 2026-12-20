@@ -15,7 +15,7 @@ All'apertura, se non hai ancora un istituto, Campanella mostra la schermata di b
 ## Creare un istituto
 
 1. **Nuovo istituto**: scrivi il nome dell'istituto e premi **Avanti**.
-2. Scegli dove salvare il file `.campanella`.
+2. Scegli dove salvare il file `.cmpn`.
 3. Si apre l'istituto, ancora senza anni scolastici: premi **Nuovo anno** per creare il primo.
 
 ![Il nome del nuovo istituto](img/nuovo-istituto.png)
@@ -27,13 +27,13 @@ Campanella non sovrascrive mai un file che esiste già: se scegli un file esiste
 Al riavvio Campanella riapre l'ultimo istituto usato. Dalla schermata di benvenuto (pulsante **Chiudi istituto** in alto a destra) trovi:
 
 - **Aperti di recente**: un clic e l'istituto si riapre; la crocetta lo toglie dall'elenco (il file resta dov'è);
-- **Apri istituto…**: per scegliere un file `.campanella`, per esempio ricevuto da un collega.
+- **Apri istituto…**: per scegliere un file `.cmpn`, per esempio ricevuto da un collega.
 
 ![Gli istituti aperti di recente](img/recenti.png)
 
 ## Copia di sicurezza
 
-Il file `.campanella` contiene tutto: anni, dati, bozze e orari. Il pulsante **Backup** in alto ne fa una copia in un solo file, da ripristinare con **Ripristina da un backup…**: vedi [Backup e demo](09-backup-e-demo.md).
+Il file `.cmpn` contiene tutto: anni, dati, bozze e orari. Il pulsante **Backup** in alto ne fa una copia in un solo file, da ripristinare con **Ripristina da un backup…**: vedi [Backup e demo](09-backup-e-demo.md).
 
 ## Lingua e aspetto
 
@@ -41,7 +41,7 @@ Da **Impostazioni** (l'ingranaggio in alto a destra) scegli la lingua dell'inter
 
 ## Aggiornamenti e novità
 
-All'avvio Campanella controlla se c'è una versione nuova (serve internet; senza, non dice niente). Se c'è, mostra le novità e chiede se aggiornare: con **Aggiorna** scarica la versione nuova, la installa e si riavvia. I dati non si toccano: stanno nel file `.campanella`. Gli aggiornamenti sono firmati: l'app installa solo quelli pubblicati dal progetto.
+All'avvio Campanella controlla se c'è una versione nuova (serve internet; senza, non dice niente). Se c'è, mostra le novità e chiede se aggiornare: con **Aggiorna** scarica la versione nuova, la installa e si riavvia. I dati non si toccano: stanno nel file `.cmpn`. Gli aggiornamenti sono firmati: l'app installa solo quelli pubblicati dal progetto.
 
 Al primo avvio dopo un aggiornamento compare **Novità di questo aggiornamento**, con quello che è cambiato. Le novità di tutte le versioni sono anche in **Impostazioni → Novità**.
 

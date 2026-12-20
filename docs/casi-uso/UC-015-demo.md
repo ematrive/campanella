@@ -28,7 +28,7 @@ L'utente vuole mostrare l'app a chi la userà, senza dati veri.
 - Nessuno: un file che esiste già non viene sovrascritto, come in UC-002.
 
 ## Regole
-- La demo è `demo/demo-secondaria.campanella-backup`, inclusa nell'app; si rigenera con `cargo run --release -p campanella-app --example demo-backup` (con `SAT_RUNNER`) dai dati di `crates/orario-core/src/demo.rs`.
+- La demo è `demo/demo-secondaria.cmpn-backup`, inclusa nell'app; si rigenera con `cargo run --release -p campanella-app --example demo-backup` (con `SAT_RUNNER`) dai dati di `crates/orario-core/src/demo.rs`.
 - Solo nomi inventati.
 
 ## Criteri di validazione

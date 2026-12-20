@@ -6,7 +6,7 @@ L'idea è semplice: tu dici **chi insegna cosa, in quali classi e per quante ore
 
 ## Come si lavora
 
-1. **Un istituto, un file.** Tutti i dati di un istituto stanno in un solo file `.campanella`, salvato dove vuoi tu. Copiare quel file è la copia di sicurezza.
+1. **Un istituto, un file.** Tutti i dati di un istituto stanno in un solo file `.cmpn`, salvato dove vuoi tu. Copiare quel file è la copia di sicurezza.
 2. **Un anno scolastico alla volta.** Dentro l'istituto ci sono gli anni scolastici (2026/27, 2027/28…). Ogni anno ha i suoi plessi, docenti, classi, materie e regole; il nuovo anno parte dalla copia del precedente.
 3. **Le bozze.** Con un pulsante Campanella genera più bozze di orario, ognuna diversa dalle altre, ordinate dalla migliore.
 4. **Gli avvisi.** Ogni bozza ha i suoi avvisi: **bloccanti** (una regola obbligatoria non rispettata, una lezione senza posto), **gravi** (una regola importante) e **lievi** (una preferenza).

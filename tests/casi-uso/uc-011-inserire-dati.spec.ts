@@ -2,7 +2,7 @@ import { expect, L, T, test } from "./fixtures";
 
 test("UC-011 Inserire i dati: plessi, docenti, classi, materie", async ({ page, app, shot }) => {
   await test.step("Precondizione: un istituto con un anno scolastico vuoto", async () => {
-    await app.call("school_new", { path: `${app.dir}/nuovo.campanella`, name: "IC Prova" });
+    await app.call("school_new", { path: `${app.dir}/nuovo.cmpn`, name: "IC Prova" });
     await app.call("year_new", { name: "2026/27" });
     await page.goto("/");
     await expect(page.getByText(T("Questo anno scolastico è ancora vuoto."))).toBeVisible();

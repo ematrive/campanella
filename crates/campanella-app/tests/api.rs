@@ -52,7 +52,7 @@ fn sample_institute() {
     let dir = tempfile::tempdir().unwrap();
     let a = app(dir.path());
     assert_eq!(ok(&a, "school", Value::Null), Value::Null);
-    let path = dir.path().join("prova.campanella");
+    let path = dir.path().join("prova.cmpn");
     let s = ok(&a, "school_new", json!({ "path": path, "name": "IC Prova", "sample": true }));
     assert_eq!(s["name"], "IC Prova");
     assert_eq!(s["years"][0]["name"], "2026/27");
@@ -69,12 +69,12 @@ fn sample_institute() {
 fn files_that_are_not_institutes() {
     let dir = tempfile::tempdir().unwrap();
     let a = app(dir.path());
-    assert!(fails(&a, "school_open", json!({ "path": dir.path().join("nessuno.campanella") })).contains("non esiste"));
+    assert!(fails(&a, "school_open", json!({ "path": dir.path().join("nessuno.cmpn") })).contains("non esiste"));
     let other = dir.path().join("altro.txt");
     std::fs::write(&other, "ciao").unwrap();
     assert!(fails(&a, "school_open", json!({ "path": other })).contains("non è un archivio"));
     assert!(fails(&a, "year_new", json!({ "name": "2027/28" })).contains("nessun istituto"));
-    assert!(fails(&a, "school_new", json!({ "path": dir.path().join("x.campanella"), "name": "  " })).contains("nome"));
+    assert!(fails(&a, "school_new", json!({ "path": dir.path().join("x.cmpn"), "name": "  " })).contains("nome"));
     assert!(fails(&a, "boh", Value::Null).contains("sconosciuto"));
 }
 
@@ -82,7 +82,7 @@ fn files_that_are_not_institutes() {
 fn years_copy_rename_delete() {
     let dir = tempfile::tempdir().unwrap();
     let a = app(dir.path());
-    let s = ok(&a, "school_new", json!({ "path": dir.path().join("ic.campanella"), "name": "IC", "sample": true }));
+    let s = ok(&a, "school_new", json!({ "path": dir.path().join("ic.cmpn"), "name": "IC", "sample": true }));
     let first = s["years"][0]["id"].clone();
     let r = ok(&a, "year_new", json!({ "name": "2027/28", "copyFrom": first }));
     let copy = ok(&a, "year", json!({ "id": r["id"] }));
@@ -103,7 +103,7 @@ fn years_copy_rename_delete() {
 fn generate_choose_and_reopen() {
     let dir = tempfile::tempdir().unwrap();
     let a = app(dir.path());
-    let path = dir.path().join("ic.campanella");
+    let path = dir.path().join("ic.cmpn");
     ok(&a, "school_new", json!({ "path": path, "name": "IC" }));
     let year = ok(&a, "year_new", json!({ "name": "2026/27" }))["id"].clone();
     ok(&a, "year_save", json!({ "id": year, "problem": tiny() }));
@@ -146,7 +146,7 @@ fn generate_choose_and_reopen() {
 fn blocking_data_issues_stop_generation() {
     let dir = tempfile::tempdir().unwrap();
     let a = app(dir.path());
-    ok(&a, "school_new", json!({ "path": dir.path().join("ic.campanella"), "name": "IC" }));
+    ok(&a, "school_new", json!({ "path": dir.path().join("ic.cmpn"), "name": "IC" }));
     let year = ok(&a, "year_new", json!({ "name": "2026/27" }))["id"].clone();
     let mut p = tiny();
     p["activities"][0]["teachers"] = json!(["nessuno"]);
@@ -167,7 +167,7 @@ fn print_page() {
 fn file_from_a_newer_version() {
     let dir = tempfile::tempdir().unwrap();
     let a = app(dir.path());
-    let path = dir.path().join("nuovo.campanella");
+    let path = dir.path().join("nuovo.cmpn");
     ok(&a, "school_new", json!({ "path": path, "name": "IC" }));
     ok(&a, "school_close", Value::Null);
     rusqlite::Connection::open(&path).unwrap().execute("UPDATE meta SET value = '99' WHERE key = 'schema'", []).unwrap();
@@ -178,7 +178,7 @@ fn file_from_a_newer_version() {
 fn one_generation_at_a_time() {
     let dir = tempfile::tempdir().unwrap();
     let a = app(dir.path());
-    let s = ok(&a, "school_new", json!({ "path": dir.path().join("ic.campanella"), "name": "IC", "sample": true }));
+    let s = ok(&a, "school_new", json!({ "path": dir.path().join("ic.cmpn"), "name": "IC", "sample": true }));
     let year = s["years"][0]["id"].clone();
     ok(&a, "generate_start", json!({ "year": year, "count": 3, "seconds": 60 }));
     assert!(fails(&a, "generate_start", json!({ "year": year })).contains("già una generazione"));
@@ -197,7 +197,7 @@ fn broken_solver_is_an_error() {
     std::fs::write(&broken, "non sono un programma").unwrap();
     let a = App::new(Config::new(Some(broken), dir.path().join("work"), "0.0.0-test"));
     assert_eq!(ok(&a, "info", Value::Null)["engine"], "cp-sat");
-    let s = ok(&a, "school_new", json!({ "path": dir.path().join("ic.campanella"), "name": "IC", "sample": true }));
+    let s = ok(&a, "school_new", json!({ "path": dir.path().join("ic.cmpn"), "name": "IC", "sample": true }));
     assert!(fails(&a, "generate_start", json!({ "year": s["years"][0]["id"], "count": 1, "seconds": 5 })).contains("non funziona"));
     assert_eq!(ok(&a, "generate_status", Value::Null)["running"], false);
 }
@@ -213,7 +213,7 @@ fn real_solver_passes_the_check() {
 
 /// A school year with the tiny problem and its final timetable (best of two drafts).
 fn with_final(a: &App, dir: &Path) -> (Value, Value) {
-    ok(a, "school_new", json!({ "path": dir.join("ic.campanella"), "name": "IC" }));
+    ok(a, "school_new", json!({ "path": dir.join("ic.cmpn"), "name": "IC" }));
     let year = ok(a, "year_new", json!({ "name": "2026/27" }))["id"].clone();
     ok(a, "year_save", json!({ "id": year, "problem": tiny() }));
     ok(a, "generate_start", json!({ "year": year, "count": 2, "seconds": 5 }));
@@ -230,7 +230,7 @@ fn backup_and_restore_everything() {
     let (year, y) = with_final(&a, dir.path());
     ok(&a, "version_save", json!({ "year": year, "note": "Settembre" }));
     ok(&a, "year_new", json!({ "name": "2027/28", "copyFrom": year }));
-    let backup = dir.path().join("copia.campanella-backup");
+    let backup = dir.path().join("copia.cmpn-backup");
     ok(&a, "backup_export", json!({ "path": backup }));
 
     let info = ok(&a, "backup_read", json!({ "path": backup }));
@@ -239,7 +239,7 @@ fn backup_and_restore_everything() {
 
     // Into a new file: the same institute.
     let b = app(dir.path());
-    let s = ok(&b, "backup_restore", json!({ "backup": backup, "path": dir.path().join("ripristinato.campanella") }));
+    let s = ok(&b, "backup_restore", json!({ "backup": backup, "path": dir.path().join("ripristinato.cmpn") }));
     assert_eq!(s["name"], "IC");
     let id = s["years"].as_array().unwrap().iter().find(|y| y["name"] == "2026/27").unwrap()["id"].clone();
     let r = ok(&b, "year", json!({ "id": id }));
@@ -251,25 +251,25 @@ fn backup_and_restore_everything() {
 
     // Over the institute that is open: replaced, and opened again.
     ok(&a, "final_clear", json!({ "year": year }));
-    let s = ok(&a, "backup_restore", json!({ "backup": backup, "path": dir.path().join("ic.campanella") }));
+    let s = ok(&a, "backup_restore", json!({ "backup": backup, "path": dir.path().join("ic.cmpn") }));
     let id = s["years"].as_array().unwrap().iter().find(|y| y["name"] == "2026/27").unwrap()["id"].clone();
     assert_eq!(ok(&a, "year", json!({ "id": id }))["final"]["timetable"], y["final"]["timetable"]);
-    assert!(!dir.path().join("ic.campanella.ripristino").exists());
+    assert!(!dir.path().join("ic.cmpn.ripristino").exists());
 
     // Not a backup, or from a newer app.
     let other = dir.path().join("altro.json");
     std::fs::write(&other, "{\"a\": 1}").unwrap();
     assert!(fails(&a, "backup_read", json!({ "path": other })).contains("non è un backup"));
     std::fs::write(&other, "{\"kind\": \"campanella-backup\", \"format\": 99}").unwrap();
-    assert!(fails(&a, "backup_restore", json!({ "backup": other, "path": dir.path().join("x.campanella") })).contains("più nuova"));
-    assert!(!dir.path().join("x.campanella").exists());
+    assert!(fails(&a, "backup_restore", json!({ "backup": other, "path": dir.path().join("x.cmpn") })).contains("più nuova"));
+    assert!(!dir.path().join("x.cmpn").exists());
 }
 
 #[test]
 fn demo_institute() {
     let dir = tempfile::tempdir().unwrap();
     let a = app(dir.path());
-    let s = ok(&a, "school_new", json!({ "path": dir.path().join("demo.campanella"), "name": "Demo", "sample": "demo" }));
+    let s = ok(&a, "school_new", json!({ "path": dir.path().join("demo.cmpn"), "name": "Demo", "sample": "demo" }));
     assert_eq!(s["name"], "Demo");
     let y = ok(&a, "year", json!({ "id": s["years"][0]["id"] }));
     assert_eq!(y["problem"]["sites"].as_array().unwrap().len(), 2);
@@ -286,8 +286,8 @@ fn demo_institute() {
 fn demo_backup_in_the_repository() {
     let dir = tempfile::tempdir().unwrap();
     let a = app(dir.path());
-    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../demo/demo-secondaria.campanella-backup");
-    let s = ok(&a, "backup_restore", json!({ "backup": file, "path": dir.path().join("demo.campanella") }));
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../demo/demo-secondaria.cmpn-backup");
+    let s = ok(&a, "backup_restore", json!({ "backup": file, "path": dir.path().join("demo.cmpn") }));
     let y = ok(&a, "year", json!({ "id": s["years"][0]["id"] }));
     assert_eq!(y["problem"], serde_json::to_value(orario_core::demo::secondaria()).unwrap());
     assert_eq!(y["final"]["counts"]["blocking"], 0);
@@ -379,7 +379,7 @@ fn choosing_a_new_draft_keeps_the_old_final() {
 /// and after, the new draft and the lessons of that teacher.
 fn monday_change(a: &App, dir: &Path, seconds: u64) -> (Value, Value, Value, Value, Vec<String>) {
     // The demo comes with its final timetable.
-    let s = ok(a, "school_new", json!({ "path": dir.join("ic.campanella"), "name": "IC", "sample": "demo" }));
+    let s = ok(a, "school_new", json!({ "path": dir.join("ic.cmpn"), "name": "IC", "sample": "demo" }));
     let year = s["years"][0]["id"].clone();
     let y = ok(a, "year", json!({ "id": year }));
     let p: orario_core::model::Problem = serde_json::from_value(y["problem"].clone()).unwrap();
@@ -435,6 +435,7 @@ fn cpsat_changes_as_little_as_possible() {
 fn files_of_the_first_version_are_updated() {
     let dir = tempfile::tempdir().unwrap();
     let a = app(dir.path());
+    // A file of version 0.1, with its old extension.
     let path = dir.path().join("vecchio.campanella");
     ok(&a, "school_new", json!({ "path": path, "name": "IC" }));
     ok(&a, "school_close", Value::Null);
@@ -474,7 +475,7 @@ fn rules_from_a_sentence() {
     let mut config = Config::new(None, dir.path().join("work"), "0.0.0-test");
     config.ai_url = url;
     let a = App::new(config);
-    let s = ok(&a, "school_new", json!({ "path": dir.path().join("demo.campanella"), "name": "Demo", "sample": "demo" }));
+    let s = ok(&a, "school_new", json!({ "path": dir.path().join("demo.cmpn"), "name": "Demo", "sample": "demo" }));
     let year = s["years"][0]["id"].clone();
     let ask = json!({ "year": year, "teacher": "bellandi", "text": "La Bellandi vorrebbe il venerdì libero" });
     assert_eq!(ok(&a, "ai_status", Value::Null)["configured"], false);
@@ -560,7 +561,7 @@ fn ai_app(dir: &Path, url: &str) -> (App, Value) {
     let mut config = Config::new(None, dir.join("work"), "0.0.0-test");
     config.ai_url = url.to_string();
     let a = App::new(config);
-    let s = ok(&a, "school_new", json!({ "path": dir.join("demo.campanella"), "name": "Demo", "sample": "demo" }));
+    let s = ok(&a, "school_new", json!({ "path": dir.join("demo.cmpn"), "name": "Demo", "sample": "demo" }));
     ok(&a, "ai_key_set", json!({ "key": "giusta" }));
     (a, s["years"][0]["id"].clone())
 }
@@ -610,7 +611,7 @@ fn wait_remedies(a: &App) -> Value {
 fn remedies_for_the_warnings() {
     let dir = tempfile::tempdir().unwrap();
     let a = app(dir.path());
-    ok(&a, "school_new", json!({ "path": dir.path().join("ic.campanella"), "name": "IC" }));
+    ok(&a, "school_new", json!({ "path": dir.path().join("ic.cmpn"), "name": "IC" }));
     let year = ok(&a, "year_new", json!({ "name": "2026/27" }))["id"].clone();
     let mut p = tiny();
     p["constraints"] = json!([{ "id": "r1", "weight": "hard", "rule": { "type": "unavailable", "teacher": "t1", "day": 0, "from": null, "to": null }, "note": "" }]);

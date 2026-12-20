@@ -20,4 +20,4 @@ Il tempo per bozza è quello che scegli tu: 5 bozze da 2 minuti sono 10 minuti. 
 
 ## Il file non si apre
 
-Campanella apre solo i file `.campanella` creati da Campanella. Un file di una versione più nuova dell'app chiede di aggiornare l'app.
+Campanella apre solo i file `.cmpn` creati da Campanella (e quelli `.campanella` della versione 0.1: sono lo stesso formato, con il nome vecchio; lo stesso per i backup `.campanella-backup`). Un file di una versione più nuova dell'app chiede di aggiornare l'app.

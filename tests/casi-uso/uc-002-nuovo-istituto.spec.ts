@@ -8,7 +8,7 @@ test("UC-002 Creare un nuovo istituto e il primo anno scolastico", async ({ page
     await shot("nuovo-istituto");
   });
   await test.step("2. «Avanti» chiede dove salvare il file e apre l'istituto, ancora senza anni", async () => {
-    await app.answerFile("rodari.campanella");
+    await app.answerFile("rodari.cmpn");
     await page.getByRole("button", { name: T("Avanti") }).click();
     await expect(page.locator("[data-school-name]")).toHaveText("IC Rodari");
     await expect(page.getByText(T("Nessun anno scolastico in questo istituto."))).toBeVisible();
@@ -29,7 +29,7 @@ test("UC-002 Creare un nuovo istituto e il primo anno scolastico", async ({ page
     await page.getByTitle(T("Chiudi istituto")).click();
     await page.getByRole("button", { name: T("Nuovo istituto") }).click();
     await page.getByLabel(T("Nome dell'istituto")).fill("Altro");
-    await app.answerFile("rodari.campanella");
+    await app.answerFile("rodari.cmpn");
     await page.getByRole("button", { name: T("Avanti") }).click();
     await expect(page.getByText(L("esiste già", "already exists"))).toBeVisible();
     await expect(page.getByText(T("Benvenuto in Campanella"))).toBeVisible();

@@ -1,9 +1,9 @@
-import { writeFileSync } from "node:fs";
+import { copyFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect, L, openSample, T, test } from "./fixtures";
 
 test("UC-003 Riaprire un istituto", async ({ page, app, shot }) => {
-  const file = path.join(app.dir, "esempio.campanella");
+  const file = path.join(app.dir, "esempio.cmpn");
   await openSample(page, app);
   await test.step("1. Chiuso l'istituto, compare tra gli «Aperti di recente»", async () => {
     await page.getByTitle(T("Chiudi istituto")).click();
@@ -27,9 +27,17 @@ test("UC-003 Riaprire un istituto", async ({ page, app, shot }) => {
     await page.getByRole("button", { name: T("Apri istituto…") }).click();
     await expect(page.locator("[data-school-name]")).toHaveText(T("Istituto comprensivo di esempio"));
   });
+  await test.step("A2. Un file con l'estensione della versione 0.1 (.campanella) si apre lo stesso", async () => {
+    await page.getByTitle(T("Chiudi istituto")).click();
+    const old = path.join(app.dir, "vecchio.campanella");
+    copyFileSync(file, old);
+    await app.answerFile(old);
+    await page.getByRole("button", { name: T("Apri istituto…") }).click();
+    await expect(page.locator("[data-school-name]")).toHaveText(T("Istituto comprensivo di esempio"));
+  });
   await test.step("E1. Un file che non è di Campanella viene rifiutato", async () => {
     await page.getByTitle(T("Chiudi istituto")).click();
-    const other = path.join(app.dir, "appunti.campanella");
+    const other = path.join(app.dir, "appunti.cmpn");
     writeFileSync(other, "non sono un istituto");
     await app.answerFile(other);
     await page.getByRole("button", { name: T("Apri istituto…") }).click();
@@ -38,8 +46,12 @@ test("UC-003 Riaprire un istituto", async ({ page, app, shot }) => {
   });
   await test.step("A1. Un istituto si toglie dall'elenco dei recenti (il file resta)", async () => {
     const recent = page.getByRole("list", { name: T("Aperti di recente") });
-    await recent.locator("li").first().hover();
-    await recent.getByTitle(T("Togli dall'elenco")).first().click();
+    // Two files: the sample and the copy with the old extension.
+    for (const left of [1, 0]) {
+      await recent.locator("li").first().hover();
+      await recent.getByTitle(T("Togli dall'elenco")).first().click();
+      if (left) await expect(recent.locator("li")).toHaveCount(left);
+    }
     await expect(page.getByRole("list", { name: T("Aperti di recente") })).toHaveCount(0);
   });
 });

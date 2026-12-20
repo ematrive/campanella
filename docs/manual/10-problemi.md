@@ -20,4 +20,4 @@ The time per draft is the one you choose: 5 drafts of 2 minutes are 10 minutes. 
 
 ## The file does not open
 
-Campanella opens only `.campanella` files created by Campanella. A file from a newer version of the app asks you to update the app.
+Campanella opens only `.cmpn` files created by Campanella (and the `.campanella` files of version 0.1: the same format with the old name; the same for `.campanella-backup` backups). A file from a newer version of the app asks you to update the app.

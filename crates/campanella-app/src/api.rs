@@ -26,7 +26,7 @@ use crate::error::Result;
 use crate::store::Store;
 
 /// The demo institute (two secondaria sites), as a backup: see examples/demo-backup.rs.
-pub const DEMO: &str = include_str!("../../../demo/demo-secondaria.campanella-backup");
+pub const DEMO: &str = include_str!("../../../demo/demo-secondaria.cmpn-backup");
 
 /// Where the solver is (without `sat_runner` the drafts come from Pumpkin: slower, worse), and
 /// where the OpenRouter key is kept.

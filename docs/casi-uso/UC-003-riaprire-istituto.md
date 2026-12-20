@@ -9,7 +9,7 @@
 | **Test** | [tests/casi-uso/uc-003-riaprire-istituto.spec.ts](../../tests/casi-uso/uc-003-riaprire-istituto.spec.ts) |
 
 ## Precondizioni
-- Esiste un file `.campanella` (qui: la scuola di esempio creata come in UC-001).
+- Esiste un file `.cmpn` (qui: la scuola di esempio creata come in UC-001).
 
 ## Postcondizioni
 - L'istituto è aperto; l'elenco «Aperti di recente» è aggiornato.
@@ -25,6 +25,7 @@ L'utente riprende il lavoro, anche dopo aver chiuso l'app.
 
 ## Scenari alternativi
 - **A1 — Togliere dall'elenco**: la crocetta toglie l'istituto dagli «Aperti di recente»; il file resta.
+- **A2 — Estensione vecchia**: un file `.campanella` (Campanella 0.1) si apre come un `.cmpn`; lo stesso vale per i backup `.campanella-backup`.
 - **E1 — File non di Campanella**: l'app rifiuta un file che non è un archivio di Campanella, con un messaggio, e resta sul benvenuto.
 - **E2 — File di una versione più nuova**: l'app chiede di aggiornarsi (verificato dal test del backend, non da questo).
 
@@ -36,6 +37,7 @@ L'utente riprende il lavoro, anche dopo aver chiuso l'app.
 - [x] Dopo il ricaricamento della pagina, senza istituti aperti nel backend, l'app riapre l'ultimo.
 - [x] E1: messaggio «non è un archivio di Campanella».
 - [x] A1: l'elenco dei recenti sparisce quando è vuoto.
+- [x] A2: un file `vecchio.campanella` si apre.
 
 ## Riferimenti
 - Interfaccia: `src/features/welcome/Welcome.tsx`, `src/lib/recent.ts`, avvio in `src/App.tsx`

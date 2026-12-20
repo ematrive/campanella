@@ -6,7 +6,7 @@ The idea is simple: you say **who teaches what, in which classes and for how man
 
 ## How you work
 
-1. **One institute, one file.** All the data of an institute live in a single `.campanella` file, saved wherever you like. Copying that file is the backup.
+1. **One institute, one file.** All the data of an institute live in a single `.cmpn` file, saved wherever you like. Copying that file is the backup.
 2. **One school year at a time.** Inside the institute there are the school years (2026/27, 2027/28…). Each year has its own sites, teachers, classes, subjects and rules; a new year starts from a copy of the previous one.
 3. **Drafts.** With one button Campanella generates several draft timetables, each different from the others, best first.
 4. **Warnings.** Each draft has its warnings: **blocking** (a mandatory rule not respected, a lesson without a place), **serious** (an important rule) and **minor** (a preference).

@@ -6,6 +6,7 @@
 - Solve the warnings: Campanella tries making one rule lighter at a time and solves again, showing only the changes that help (applied as a new draft); the AI explains the warnings in words.
 - Two drafts compared: teacher by teacher free days, idle periods, site changes and warnings, the rules kept in only one; the AI sums it up in words.
 - Ask the guide: questions in words about using the app, answered from the manual with the chapters to read.
+- Shorter file extensions: `.cmpn` for the institute and `.cmpn-backup` for the backup; `.campanella` and `.campanella-backup` files still open.
 
 ## 0.1.0 — 20 December 2026
 

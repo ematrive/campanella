@@ -12,7 +12,7 @@
 - Nessun istituto aperto (prima installazione, o dopo «Chiudi istituto»).
 
 ## Postcondizioni
-- Esiste un file `.campanella` con l'istituto comprensivo di esempio e l'anno 2026/27 (dati inventati, `crates/orario-core/src/sample.rs`).
+- Esiste un file `.cmpn` con l'istituto comprensivo di esempio e l'anno 2026/27 (dati inventati, `crates/orario-core/src/sample.rs`).
 - L'istituto è aperto sull'anno 2026/27, scheda Dati.
 
 ## Trigger

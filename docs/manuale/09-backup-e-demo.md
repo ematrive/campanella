@@ -2,13 +2,13 @@
 
 ## Fare un backup
 
-Il pulsante **Backup** in alto salva tutto l'istituto in un file `.campanella-backup`: anni scolastici, dati, bozze, orari definitivi e storico delle versioni. Fallo spesso, e prima dei cambi importanti: è un solo file, da tenere su una chiavetta o in una cartella sincronizzata, o da mandare a un collega.
+Il pulsante **Backup** in alto salva tutto l'istituto in un file `.cmpn-backup`: anni scolastici, dati, bozze, orari definitivi e storico delle versioni. Fallo spesso, e prima dei cambi importanti: è un solo file, da tenere su una chiavetta o in una cartella sincronizzata, o da mandare a un collega.
 
 ## Ripristinare un backup
 
 Dalla schermata di benvenuto (**Chiudi istituto** in alto a destra), **Ripristina da un backup…**:
 
-1. scegli il file `.campanella-backup`: Campanella mostra cosa contiene (istituto, anni, bozze, orari);
+1. scegli il file `.cmpn-backup`: Campanella mostra cosa contiene (istituto, anni, bozze, orari);
 2. **Ripristina** e scegli dove salvare l'istituto ripristinato.
 
 ![Il ripristino di un backup](img/ripristino.png)

@@ -12,7 +12,7 @@
 - Nessun istituto aperto.
 
 ## Postcondizioni
-- Esiste un nuovo file `.campanella` con il nome dell'istituto e un anno scolastico vuoto.
+- Esiste un nuovo file `.cmpn` con il nome dell'istituto e un anno scolastico vuoto.
 
 ## Trigger
 L'utente comincia a usare Campanella per il suo istituto.

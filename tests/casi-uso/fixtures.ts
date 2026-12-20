@@ -244,7 +244,7 @@ export const test = base.extend<{ app: App; shot: (name: string) => Promise<void
 export { expect };
 
 /** Creates the sample institute through the interface and waits for its data. */
-export async function openSample(page: Page, app: App, file = "esempio.campanella") {
+export async function openSample(page: Page, app: App, file = "esempio.cmpn") {
   await page.goto("/");
   await app.answerFile(file);
   await page.getByRole("button", { name: T("Prova con la scuola di esempio") }).click();
@@ -253,7 +253,7 @@ export async function openSample(page: Page, app: App, file = "esempio.campanell
 }
 
 /** Creates the demo institute (two secondaria sites, drafts and final timetable ready). */
-export async function openDemo(page: Page, app: App, file = "demo.campanella") {
+export async function openDemo(page: Page, app: App, file = "demo.cmpn") {
   await page.goto("/");
   await app.answerFile(file);
   await page.getByRole("button", { name: T("Demo per i docenti") }).click();

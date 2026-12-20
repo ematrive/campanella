@@ -12,7 +12,7 @@
 - Un istituto aperto (la demo, con bozze e orario definitivo).
 
 ## Postcondizioni
-- Un file `.campanella-backup` con tutto l'istituto; dal file si ricrea l'istituto identico.
+- Un file `.cmpn-backup` con tutto l'istituto; dal file si ricrea l'istituto identico.
 
 ## Trigger
 L'utente vuole una copia di sicurezza, o passare il lavoro su un altro computer.

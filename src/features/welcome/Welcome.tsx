@@ -9,8 +9,11 @@ import { Modal } from "../../lib/Modal";
 import { forgetRecent, readRecent } from "../../lib/recent";
 import { toast } from "../../lib/toast";
 
-export const EXT = "campanella";
-export const BACKUP_EXT = "campanella-backup";
+export const EXT = "cmpn";
+export const BACKUP_EXT = "cmpn-backup";
+// Files made by Campanella 0.1 (same content, longer names): still opened.
+const OLD_EXT = "campanella";
+const OLD_BACKUP_EXT = "campanella-backup";
 
 export function Welcome({ onOpen, onGuide }: { onOpen: (s: School) => void; onGuide: () => void }) {
   const [recent, setRecent] = useState(readRecent);
@@ -31,7 +34,7 @@ export function Welcome({ onOpen, onGuide }: { onOpen: (s: School) => void; onGu
   };
 
   const pickBackup = async () => {
-    const p = await open({ title: t("Scegli il backup da ripristinare"), multiple: false, directory: false, filters: [{ name: t("Backup di Campanella"), extensions: [BACKUP_EXT, "json"] }] });
+    const p = await open({ title: t("Scegli il backup da ripristinare"), multiple: false, directory: false, filters: [{ name: t("Backup di Campanella"), extensions: [BACKUP_EXT, OLD_BACKUP_EXT, "json"] }] });
     if (!p || Array.isArray(p)) return;
     try {
       setRestoring({ path: p, info: await api.backupRead(p) });
@@ -55,7 +58,7 @@ export function Welcome({ onOpen, onGuide }: { onOpen: (s: School) => void; onGu
   };
 
   const openFile = async (path?: string) => {
-    const p = path ?? (await open({ title: t("Apri un istituto"), multiple: false, directory: false, filters: [{ name: "Campanella", extensions: [EXT] }] }));
+    const p = path ?? (await open({ title: t("Apri un istituto"), multiple: false, directory: false, filters: [{ name: "Campanella", extensions: [EXT, OLD_EXT] }] }));
     if (!p || Array.isArray(p)) return;
     try {
       onOpen(await api.schoolOpen(p));
@@ -86,14 +89,14 @@ export function Welcome({ onOpen, onGuide }: { onOpen: (s: School) => void; onGu
             <FolderOpen className="size-6 text-sky-600" />
             <span>
               <span className="block font-medium">{t("Apri istituto…")}</span>
-              <span className="text-sm text-zinc-500">{t("Un file .campanella creato prima.")}</span>
+              <span className="text-sm text-zinc-500">{t("Un file .cmpn creato prima.")}</span>
             </span>
           </button>
           <button className="card flex items-center gap-3 p-4 text-left hover:border-sky-400" onClick={pickBackup}>
             <ArchiveRestore className="size-6 text-sky-600" />
             <span>
               <span className="block font-medium">{t("Ripristina da un backup…")}</span>
-              <span className="text-sm text-zinc-500">{t("Un file .campanella-backup: tutto l'istituto, con anni, bozze e orari.")}</span>
+              <span className="text-sm text-zinc-500">{t("Un file .cmpn-backup: tutto l'istituto, con anni, bozze e orari.")}</span>
             </span>
           </button>
           <div className="grid grid-cols-2 gap-3">

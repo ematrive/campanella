@@ -1,4 +1,4 @@
-//! Backup of a whole institute in one JSON file (`.campanella-backup`): every school year with
+//! Backup of a whole institute in one JSON file (`.cmpn-backup`): every school year with
 //! its data, drafts, final timetable and earlier versions. Readable by later versions of the app
 //! whatever happens to the SQLite schema, and restored into a new institute file.
 use std::path::{Path, PathBuf};

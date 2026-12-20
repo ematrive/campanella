@@ -220,7 +220,7 @@
   "Una copia dell'orario di adesso, con i dati di adesso, da rivedere o ristampare più avanti. Le versioni si salvano da sole anche prima di una sostituzione o di una nuova bozza scelta.": "A copy of the current timetable, with the current data, to look at or print again later. Versions are also saved by themselves before a substitution or a newly chosen draft.",
   "Una riga per ogni ora, con i giorni in cui c'è. Le ore del pomeriggio (tempo pieno o prolungato) si aggiungono sotto; le classi che non le fanno si indicano nella classe.": "One row per period, with the days it is on. Afternoon periods (full or extended time) go below; classes that do not have them are set in the class.",
   "Un docente per riga; dopo il nome, separate da un punto e virgola o da una tabulazione, le ore di servizio. Si può incollare direttamente da un foglio di calcolo (due colonne).": "One teacher per line; after the name, separated by a semicolon or a tab, the hours of service. It can be pasted straight from a spreadsheet (two columns).",
-  "Un file .campanella-backup: tutto l'istituto, con anni, bozze e orari.": "A .campanella-backup file: the whole institute, with years, drafts and timetables.",
+  "Un file .cmpn-backup: tutto l'istituto, con anni, bozze e orari.": "A .cmpn-backup file: the whole institute, with years, drafts and timetables.",
   "Vedi": "View",
   "Versione del {date}": "Version of {date}",
   "Versione ripristinata.": "Version restored.",

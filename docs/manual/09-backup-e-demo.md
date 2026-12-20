@@ -2,13 +2,13 @@
 
 ## Making a backup
 
-The **Backup** button at the top saves the whole institute in a `.campanella-backup` file: school years, data, drafts, final timetables and version history. Do it often, and before big changes: it is one file, to keep on a USB stick or in a synced folder, or to send to a colleague.
+The **Backup** button at the top saves the whole institute in a `.cmpn-backup` file: school years, data, drafts, final timetables and version history. Do it often, and before big changes: it is one file, to keep on a USB stick or in a synced folder, or to send to a colleague.
 
 ## Restoring a backup
 
 From the welcome screen (**Close institute** at the top right), **Restore from a backup…**:
 
-1. choose the `.campanella-backup` file: Campanella shows what it holds (institute, years, drafts, timetables);
+1. choose the `.cmpn-backup` file: Campanella shows what it holds (institute, years, drafts, timetables);
 2. **Restore** and choose where to save the restored institute.
 
 ![Restoring a backup](img/ripristino.png)
