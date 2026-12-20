@@ -94,6 +94,13 @@ function fakeOpenRouter(port: number, requests: AiRequest[]): Promise<Server> {
         const code = text.match(/\bD\d+\b/)?.[0] ?? "nessuno";
         return answer({ summary: `${code}: summary`, items: [{ warning: `${code}: warning`, why: "why", advice: `advice ${code}` }] });
       }
+      // A question about the app: an answer with a link to the chapter on rules, if the manual
+      // came with the question.
+      if (kind === "guida") {
+        const en = /Write the answer in English/.test(body.messages?.[0]?.content ?? "");
+        const ok = text.includes("=== 04-regole.md ===") && !text.includes("![");
+        return answer({ answer: ok ? (en ? "Use **New rule**. See [Teachers' rules](04-regole.md)." : "Usa **Nuova regola**. Vedi [Le regole dei docenti](04-regole.md).") : "?" });
+      }
       if (kind === "confronto") {
         const code = text.match(/\bD\d+\b/)?.[0] ?? "nessuno";
         return answer({ summary: "A ≈ B", points: [`${code} +`] });

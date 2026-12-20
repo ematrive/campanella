@@ -21,3 +21,11 @@ Il percorso completo: inserire i dati (plessi, docenti, classi, materie), scrive
 La guida è sempre a portata di mano dal pulsante con il libro in alto a destra. A sinistra ci sono i capitoli e la ricerca.
 
 ![La guida dentro l'app](img/guida.png)
+
+**Chiedi alla guida** risponde a una domanda scritta a parole («come faccio a dare il sabato libero a un docente?») con l'aiuto dell'AI: la risposta viene da questo manuale e finisce con i capitoli da leggere, che si aprono con un clic. All'AI arrivano solo la domanda e il manuale, niente dati della scuola: non scrivere nomi di docenti nella domanda. Serve la chiave di OpenRouter (vedi [Le regole dei docenti](04-regole.md)).
+
+![Chiedi alla guida](img/chiedi-alla-guida.png)
+
+## L'AI in Campanella
+
+L'AI (tramite OpenRouter, con il modello scelto in **Impostazioni**) aiuta in cinque punti, sempre facoltativi: le regole scritte a parole e le [richieste di tutti](04-regole.md), la [spiegazione degli avvisi](06-orario-definitivo.md), il [riassunto del confronto tra bozze](05-bozze.md) e questa guida. Vale sempre lo stesso principio: l'AI propone, Campanella controlla e tu confermi. I nomi dei docenti non partono mai: al loro posto ci sono codici (D1, D2… o «[DOCENTE]»), e ogni finestra mostra il testo inviato. Le richieste chiedono a OpenRouter di non conservare i dati. Senza chiave tutto il resto funziona.

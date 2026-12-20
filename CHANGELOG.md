@@ -5,6 +5,7 @@
 - Richieste di tutti i docenti in una volta: si incollano le risposte di un modulo, le email o gli appunti e l'AI propone le regole docente per docente (i nomi partono come codici D1, D2…).
 - Risolvi gli avvisi: Campanella prova da sola ad alleggerire una regola alla volta e ricalcola, mostrando solo i cambi che migliorano (applicabili come nuova bozza); l'AI spiega gli avvisi a parole.
 - Confronto di due bozze: docente per docente giorni liberi, ore buche, cambi di plesso e avvisi, le regole rispettate in una sola; l'AI lo riassume a parole.
+- Chiedi alla guida: domande a parole su come usare l'app, con la risposta presa dal manuale e i capitoli da leggere.
 
 ## 0.1.0 — 20 dicembre 2026
 

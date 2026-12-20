@@ -557,6 +557,30 @@ pub fn compare_answer(ps: &Pseudonyms, answer: &Value) -> Value {
     json!({ "summary": ps.restore(answer["summary"].as_str().unwrap_or_default().trim()), "points": points })
 }
 
+const SYSTEM_HELP: &str = "Rispondi alle domande su come si usa Campanella, un programma per preparare l'orario settimanale dei docenti di una scuola, usando solo il manuale che ricevi. Se il manuale non lo dice, dillo e suggerisci il capitolo più vicino. Risposta breve e pratica, in Markdown (passi numerati se servono), con i nomi dei pulsanti in grassetto come nel manuale; alla fine i capitoli da leggere, come link Markdown al loro file, per esempio [Le regole dei docenti](04-regole.md). Rispondi solo con JSON secondo lo schema.";
+
+/// A chapter of the manual, as the interface sends it.
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct Chapter {
+    pub file: String,
+    pub text: String,
+}
+
+/// The request for a question about using the app: the manual (without pictures) and the
+/// question; nothing about the school.
+pub fn help_body(question: &str, chapters: &[Chapter], lang: &str, model: &str) -> Value {
+    let manual: Vec<String> = chapters
+        .iter()
+        .map(|c| {
+            let text: Vec<&str> = c.text.lines().filter(|l| !l.trim_start().starts_with("![")).collect();
+            format!("=== {} ===\n{}", c.file, text.join("\n"))
+        })
+        .collect();
+    let lang = if lang == "en" { "Write the answer in English." } else { "Scrivi la risposta in italiano." };
+    let schema = json!({ "type": "object", "properties": { "answer": { "type": "string" } }, "required": ["answer"] });
+    request(model, &format!("{SYSTEM_HELP}\n\n{lang}"), &format!("Manuale:\n\n{}\n\nDomanda: {question}", manual.join("\n\n")), "guida", schema)
+}
+
 /// Calls OpenRouter.
 pub fn ask(url: &str, key: &str, body: &Value) -> Result<Value> {
     let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(90))).http_status_as_error(false).build().into();

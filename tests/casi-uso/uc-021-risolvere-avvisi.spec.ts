@@ -40,7 +40,7 @@ test("UC-021 Risolvere gli avvisi: rimedi verificati e spiegazione", async ({ pa
   await test.step("4. «Applica»: la regola diventa più leggera e l'orario trovato è una nuova bozza", async () => {
     await page.locator("[data-remedy]").first().getByRole("button", { name: T("Applica") }).click();
     await expect(page.getByText(T("Regola cambiata e nuova bozza creata: la trovi in Bozze."))).toBeVisible();
-    await expect(page.getByRole("button", { name: T("Bozze") })).toContainText("(4)");
+    await expect(page.locator("button.tab", { hasText: T("Bozze") })).toContainText("(4)");
     const drafts = await app.call<{ counts: { blocking: number } }[]>("drafts", { year });
     expect(drafts.length).toBe(4);
   });

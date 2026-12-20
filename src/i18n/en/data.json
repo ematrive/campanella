@@ -287,5 +287,11 @@
   "rispettata in B": "kept in B",
   "non rispettata in B": "not kept in B",
   "Riassumi con l'AI": "Sum up with the AI",
-  "Confronta": "Compare"
+  "Confronta": "Compare",
+  "Chiedi alla guida": "Ask the guide",
+  "Scrivi una domanda su come usare Campanella: l'AI risponde con il manuale e indica i capitoli da leggere. Parte solo la domanda, con il manuale: niente dati della scuola (non scrivere nomi di docenti).": "Write a question about using Campanella: the AI answers from the manual and points to the chapters to read. Only the question leaves, with the manual: no school data (do not write teachers' names).",
+  "La tua domanda": "Your question",
+  "Per esempio: come faccio a dare il sabato libero a un docente?": "For example: how do I give a teacher Saturday off?",
+  "Chiedi": "Ask",
+  "Risposta di {model}: controlla sul capitolo indicato.": "Answer by {model}: check it in the chapter given."
 }

@@ -93,5 +93,6 @@ pnpm docs:screenshots                                 # le immagini del manuale 
 | [UC-020](UC-020-richieste-di-tutti.md) | Le richieste di tutti i docenti in una volta | Regole |
 | [UC-021](UC-021-risolvere-avvisi.md) | Risolvere gli avvisi: rimedi verificati e spiegazione | Orario |
 | [UC-022](UC-022-confrontare-bozze.md) | Confrontare due bozze | Bozze |
+| [UC-023](UC-023-chiedi-alla-guida.md) | Chiedere alla guida | Aiuto |
 
-Totale: 22 casi d'uso, tutti automatizzati.
+Totale: 23 casi d'uso, tutti automatizzati.

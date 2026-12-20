@@ -626,6 +626,25 @@ impl App {
                 Ok(out)
             }
 
+            // A question about using the app, answered from the manual (sent by the interface,
+            // in its language); nothing about the school leaves.
+            "ai_help" => {
+                let question: String = arg(args, "question")?;
+                let chapters: Vec<ai::Chapter> = arg(args, "chapters")?;
+                let lang: String = arg::<Option<String>>(args, "lang")?.unwrap_or_else(|| "it".into());
+                let model = ai::model(arg::<Option<String>>(args, "model")?.as_deref())?;
+                if question.trim().is_empty() {
+                    return Err(err!("scrivi la domanda", "write the question"));
+                }
+                if chapters.iter().map(|c| c.text.len()).sum::<usize>() > 400_000 {
+                    return Err(err!("manuale troppo lungo", "manual too long"));
+                }
+                let key = self.ai_key()?;
+                let answer = ai::complete(&self.config.ai_url, &key, &ai::help_body(question.trim(), &chapters, &lang, &model))?;
+                let text = answer.get("answer").and_then(Value::as_str).unwrap_or_default().trim().to_string();
+                Ok(json!({ "answer": text, "model": model }))
+            }
+
             // ---------- printing ----------
             // The page is written to a temporary file; the Tauri app opens it in the browser,
             // which prints it (or saves it as PDF).

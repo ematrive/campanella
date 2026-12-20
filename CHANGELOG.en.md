@@ -5,6 +5,7 @@
 - All the teachers' requests at once: paste a form's answers, emails or notes and the AI proposes the rules teacher by teacher (names leave as codes D1, D2…).
 - Solve the warnings: Campanella tries making one rule lighter at a time and solves again, showing only the changes that help (applied as a new draft); the AI explains the warnings in words.
 - Two drafts compared: teacher by teacher free days, idle periods, site changes and warnings, the rules kept in only one; the AI sums it up in words.
+- Ask the guide: questions in words about using the app, answered from the manual with the chapters to read.
 
 ## 0.1.0 — 20 December 2026
 

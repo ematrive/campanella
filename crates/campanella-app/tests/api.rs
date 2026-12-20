@@ -546,6 +546,7 @@ fn fake_openrouter() -> (String, Seen) {
                     let code = user.split(|c: char| !c.is_alphanumeric()).find(|w| w.len() > 1 && w.starts_with('D') && w[1..].chars().all(|x| x.is_ascii_digit())).unwrap_or("nessuno").to_string();
                     json!({ "summary": "A è meglio.", "points": [format!("{code} ci guadagna")] })
                 }
+                "guida" => json!({ "answer": format!("Vedi [Le regole](04-regole.md). {}", if user.contains("=== 04-regole.md ===") && !user.contains("![") { "ok" } else { "no" }) }),
                 other => json!({ "error": format!("non previsto: {other}") }),
             };
             let answer = json!({ "choices": [{ "message": { "content": content.to_string() } }] });
@@ -691,4 +692,18 @@ fn drafts_compared() {
     let point = r["points"][0].as_str().unwrap();
     let who = point.trim_end_matches(" ci guadagna");
     assert!(rows.iter().any(|t| t["name"] == who), "{point}");
+}
+
+/// A question about the app: the manual goes without pictures, the answer comes back as it is.
+#[test]
+fn questions_about_the_app() {
+    let (url, seen) = fake_openrouter();
+    let dir = tempfile::tempdir().unwrap();
+    let (a, _) = ai_app(dir.path(), &url);
+    let chapters = json!([{ "file": "04-regole.md", "text": "# Le regole\n\n![figura](img/x.png)\n\n**Nuova regola** aggiunge una regola." }]);
+    let r = ok(&a, "ai_help", json!({ "question": "Come aggiungo una regola?", "chapters": chapters, "lang": "it" }));
+    assert_eq!(r["answer"], "Vedi [Le regole](04-regole.md). ok");
+    let user = seen.lock().unwrap()[0]["messages"][1]["content"].as_str().unwrap().to_string();
+    assert!(user.ends_with("Domanda: Come aggiungo una regola?"), "{user}");
+    assert!(fails(&a, "ai_help", json!({ "question": " ", "chapters": [] })).contains("domanda"));
 }
