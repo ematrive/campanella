@@ -1,5 +1,9 @@
 # Novità
 
+## 0.2.2 — 20 dicembre 2026
+
+- Corretta la finestra nera sui Mac con macOS 12 (e WebKit più vecchi): l'interfaccia ora è dentro la pagina e non si carica più da un file a parte, che quei sistemi rifiutavano.
+
 ## 0.2.1 — 20 dicembre 2026
 
 - Se l'interfaccia non riesce a partire, la finestra lo dice e mostra l'errore da mandare, invece di restare vuota o nera; gli errori del programma finiscono anche in `campanella.log`.

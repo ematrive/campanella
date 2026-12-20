@@ -1,5 +1,9 @@
 # What's new
 
+## 0.2.2 — 20 December 2026
+
+- Fixed the black window on Macs with macOS 12 (and older WebKit): the interface is now inside the page instead of loaded from a separate file, which those systems refused.
+
 ## 0.2.1 — 20 December 2026
 
 - If the interface cannot start, the window says so and shows the error to send, instead of staying empty or black; the program's errors also go to `campanella.log`.

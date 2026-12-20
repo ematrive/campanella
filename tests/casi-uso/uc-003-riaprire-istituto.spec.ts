@@ -55,11 +55,16 @@ test("UC-003 Riaprire un istituto", async ({ page, app, shot }) => {
     await expect(page.getByRole("list", { name: T("Aperti di recente") })).toHaveCount(0);
   });
   await test.step("E3. Se l'interfaccia non parte, la finestra dice cosa è successo invece di restare vuota", async () => {
-    await page.route("**/assets/index-*.js", (r) => r.abort());
+    // The interface (inline in index.html, see vite.config.ts) fails before React draws.
+    await page.route("**/", async (r) => {
+      const res = await r.fetch();
+      await r.fulfill({ response: res, body: (await res.text()).replace('<script type="module">', '<script type="module">throw new Error("avvio interrotto per prova");') });
+    });
+    page.removeAllListeners("pageerror");
     await page.reload();
     const box = page.locator("[data-startup-error]");
     await expect(box).toContainText("Campanella non è riuscita ad avviarsi / Campanella could not start");
-    await expect(box.locator("textarea")).toHaveValue(/does not load: .*assets\/index-/);
-    await page.unroute("**/assets/index-*.js");
+    await expect(box.locator("textarea")).toHaveValue(/avvio interrotto per prova/);
+    await page.unroute("**/");
   });
 });

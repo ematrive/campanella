@@ -1,3 +1,4 @@
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useSyncExternalStore } from "react";
 
 /** User choice; "system" follows macOS (and changes with it). */
@@ -26,9 +27,14 @@ function apply() {
   document.documentElement.classList.toggle("dark", dark);
   document.documentElement.style.colorScheme = dark ? "dark" : "light";
   // Native title bar / window chrome. Outside Tauri (browser previews) there is no window.
-  import("@tauri-apps/api/window")
-    .then(({ getCurrentWindow }) => getCurrentWindow().setTheme(theme === "system" ? null : theme))
-    .catch(() => {});
+  // (A static import: the interface is one inline script, see vite.config.ts.)
+  try {
+    getCurrentWindow()
+      .setTheme(theme === "system" ? null : theme)
+      .catch(() => {});
+  } catch {
+    /* no window */
+  }
   listeners.forEach((l) => l());
 }
 

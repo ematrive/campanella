@@ -39,7 +39,7 @@ L'utente riprende il lavoro, anche dopo aver chiuso l'app.
 - [x] E1: messaggio «non è un archivio di Campanella».
 - [x] A1: l'elenco dei recenti sparisce quando è vuoto.
 - [x] A2: un file `vecchio.campanella` si apre.
-- [x] E3: con lo script principale bloccato compare il riquadro, con l'indirizzo dello script che non si carica.
+- [x] E3: con un errore nello script dell'interfaccia prima che React disegni compare il riquadro, con il testo dell'errore.
 
 ## Riferimenti
 - Interfaccia: `src/features/welcome/Welcome.tsx`, `src/lib/recent.ts`, avvio in `src/App.tsx`
