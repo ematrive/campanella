@@ -204,8 +204,9 @@ export function Drafts({ year, school, info, onChanged }: { year: Year; school: 
             {drafts.map((d, i) => (
               <li key={d.id}>
                 <button
-                  className={`card w-full p-3 text-left ${d.id === selected ? "ring-2 ring-sky-500" : "hover:border-zinc-300 dark:hover:border-zinc-700"}`}
+                  className={`card w-full p-3 text-left ${d.id === selected ? "border-sky-500 ring-1 ring-sky-500 ring-inset dark:border-sky-500" : "hover:border-zinc-300 dark:hover:border-zinc-700"}`}
                   onClick={() => setSelected(d.id)}
+                  aria-current={d.id === selected}
                   data-draft={i + 1}
                   data-draft-id={d.id}
                 >

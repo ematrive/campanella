@@ -31,7 +31,7 @@ test("UC-004 Generare le bozze dell'orario", async ({ page, app, shot }) => {
     await expect(page.locator("[data-draft='1'] [data-counts]")).toBeVisible();
   });
   await test.step("4. La bozza scelta mostra il suo orario, classe per classe", async () => {
-    await expect(page.locator("[data-draft='1']")).toHaveClass(/ring-2/);
+    await expect(page.locator("[data-draft='1']")).toHaveAttribute("aria-current", "true");
     await expect(page.locator("[data-week]")).toBeVisible();
     await expect(page.locator("[data-week] thead")).toContainText(T("Lunedì"));
     await shot("bozze");
