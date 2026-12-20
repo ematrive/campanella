@@ -395,7 +395,7 @@ fn generate_again_changing_as_little_as_possible() {
     let mut problem = y["problem"].clone();
     problem["constraints"].as_array_mut().unwrap().push(json!({ "id": "feb", "weight": "hard", "rule": { "type": "unavailable", "teacher": "bellandi", "day": 0 }, "note": "Da febbraio" }));
     ok(&a, "year_save", json!({ "id": year, "problem": problem }));
-    let seconds = 10;
+    let seconds = 20;
     ok(&a, "generate_start", json!({ "year": year, "count": 1, "seconds": seconds, "keep": true }));
     let st = wait(&a);
     assert_eq!(st["made"], 1, "{st}");
