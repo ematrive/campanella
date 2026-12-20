@@ -78,6 +78,68 @@ pub fn anonymize(text: &str, p: &Problem, teacher: &str) -> String {
     out
 }
 
+/// For texts about many teachers: each teacher gets a code (D1, D2… in the order of the data). Full
+/// names, and each part of a name that belongs to one teacher only, become the code; parts shared
+/// by several teachers (two "Anna") become `[DOCENTE?]`. Codes in the answer become names again.
+pub struct Pseudonyms {
+    /// (teacher id, name, code)
+    teachers: Vec<(String, String, String)>,
+    /// name or part of it → code or `[DOCENTE?]`, longest first
+    words: Vec<(String, String)>,
+}
+
+pub const AMBIGUOUS: &str = "[DOCENTE?]";
+
+impl Pseudonyms {
+    pub fn new(p: &Problem) -> Pseudonyms {
+        let teachers: Vec<(String, String, String)> = p.teachers.iter().enumerate().map(|(i, t)| (t.id.clone(), t.name.clone(), format!("D{}", i + 1))).collect();
+        let mut words: Vec<(String, String)> = Vec::new();
+        let mut parts: Vec<(String, String)> = Vec::new();
+        for (_, name, code) in &teachers {
+            words.push((name.clone(), code.clone()));
+            for part in name.split([' ', '\'', '’']).filter(|w| w.chars().count() >= 3) {
+                parts.push((part.to_lowercase(), code.clone()));
+            }
+        }
+        for (part, code) in &parts {
+            if words.iter().any(|(w, _)| w.to_lowercase() == *part) {
+                continue;
+            }
+            let shared = parts.iter().any(|(p2, c2)| p2 == part && c2 != code);
+            words.push((part.clone(), if shared { AMBIGUOUS.to_string() } else { code.clone() }));
+        }
+        words.sort_by_key(|(n, _)| std::cmp::Reverse(n.chars().count()));
+        Pseudonyms { teachers, words }
+    }
+
+    /// `text` without names.
+    pub fn hide(&self, text: &str) -> String {
+        let mut out = text.to_string();
+        for (name, with) in &self.words {
+            out = replace_word(&out, name, with);
+        }
+        out
+    }
+
+    pub fn code(&self, teacher: &str) -> &str {
+        self.teachers.iter().find(|(id, _, _)| id == teacher).map_or("", |(_, _, c)| c.as_str())
+    }
+
+    /// The teacher (id) of a code, if it is one.
+    pub fn teacher(&self, code: &str) -> Option<&str> {
+        self.teachers.iter().find(|(_, _, c)| c.eq_ignore_ascii_case(code.trim())).map(|(id, _, _)| id.as_str())
+    }
+
+    /// The answer with names in place of codes.
+    pub fn restore(&self, text: &str) -> String {
+        let mut out = text.to_string();
+        for (_, name, code) in self.teachers.iter().rev() {
+            out = replace_word(&out, code, name);
+        }
+        out
+    }
+}
+
 /// Replaces `word` (case ignored) where it is a whole word.
 fn replace_word(text: &str, word: &str, with: &str) -> String {
     let lower = text.to_lowercase();
@@ -106,9 +168,18 @@ fn replace_word(text: &str, word: &str, with: &str) -> String {
     out
 }
 
-/// The teacher's bells, by site: "Plesso Castello: lunedì–venerdì 8:00–9:00, 9:00–10:00, …".
-fn bells(p: &Problem, teacher: &str) -> String {
-    let sites: Vec<&str> = p.activities.iter().filter(|a| a.teachers.iter().any(|t| t == teacher)).flat_map(|a| a.classes.iter()).filter_map(|c| p.classes.iter().find(|x| &x.id == c)).map(|c| c.site.as_str()).collect();
+/// The sites where a teacher teaches (ids).
+pub fn sites_of<'a>(p: &'a Problem, teacher: &str) -> Vec<&'a str> {
+    let mut out: Vec<&str> = p.activities.iter().filter(|a| a.teachers.iter().any(|t| t == teacher)).flat_map(|a| a.classes.iter()).filter_map(|c| p.classes.iter().find(|x| &x.id == c)).map(|c| c.site.as_str()).collect();
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// The bells, by site: "Plesso Castello: lunedì–venerdì 8:00–9:00, 9:00–10:00, …". Only the
+/// teacher's sites if `teacher` is not empty.
+pub fn bells(p: &Problem, teacher: &str) -> String {
+    let sites = if teacher.is_empty() { Vec::new() } else { sites_of(p, teacher) };
     let mut out = Vec::new();
     for s in p.sites.iter().filter(|s| sites.is_empty() || sites.contains(&s.id.as_str())) {
         let mut groups: Vec<(Vec<usize>, String)> = Vec::new();
@@ -130,7 +201,10 @@ fn bells(p: &Problem, teacher: &str) -> String {
 
 const SYSTEM: &str = "Trasformi la richiesta di un docente sul proprio orario scolastico settimanale in regole di un catalogo fisso. I nomi sono stati tolti: [DOCENTE] è il docente a cui si riferiscono le regole. Rispondi solo con JSON secondo lo schema.
 
-Giorni: 0 = lunedì, 1 = martedì, 2 = mercoledì, 3 = giovedì, 4 = venerdì, 5 = sabato. Orari nel formato H:MM.
+";
+
+/// The catalogue of rules, as the AI is told it (shared by the requests about rules).
+pub const CATALOGUE: &str = "Giorni: 0 = lunedì, 1 = martedì, 2 = mercoledì, 3 = giovedì, 4 = venerdì, 5 = sabato. Orari nel formato H:MM.
 
 Tipi di regola:
 - unavailable: non può fare lezione il giorno `day`; con `from` e/o `to` solo in quella fascia (senza `from`: dall'inizio della giornata; senza `to`: fino alla fine). Una regola per ogni giorno. «Non alla prima ora» vuol dire fino alla fine della prima ora di quel giorno.
@@ -145,44 +219,57 @@ Peso: hard = obbligatoria (servizio in un'altra scuola, permessi, legge 104, imp
 
 Quello che non rientra nel catalogo va scritto in `unsupported`, brevemente e nella lingua della richiesta, senza inventare regole. Se tutto rientra, `unsupported` è una stringa vuota.";
 
-fn schema() -> Value {
+/// The JSON schema of a list of rules (shared by the requests about rules).
+pub fn rules_schema() -> Value {
     let int_or_null = json!({ "type": ["integer", "null"] });
     let str_or_null = json!({ "type": ["string", "null"] });
     json!({
-        "type": "object",
-        "properties": {
-            "rules": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "type": { "type": "string", "enum": ["unavailable", "free_days", "max_daily", "min_daily", "max_gaps", "max_consecutive", "max_site_changes"] },
-                        "weight": { "type": "string", "enum": ["hard", "high", "low"] },
-                        "day": int_or_null, "from": str_or_null, "to": str_or_null,
-                        "count": int_or_null, "days": { "type": "array", "items": { "type": "integer" } },
-                        "max": int_or_null, "min": int_or_null
-                    },
-                    "required": ["type", "weight"]
-                }
+        "type": "array",
+        "items": {
+            "type": "object",
+            "properties": {
+                "type": { "type": "string", "enum": ["unavailable", "free_days", "max_daily", "min_daily", "max_gaps", "max_consecutive", "max_site_changes"] },
+                "weight": { "type": "string", "enum": ["hard", "high", "low"] },
+                "day": int_or_null, "from": str_or_null, "to": str_or_null,
+                "count": int_or_null, "days": { "type": "array", "items": { "type": "integer" } },
+                "max": int_or_null, "min": int_or_null
             },
-            "unsupported": { "type": "string" }
-        },
+            "required": ["type", "weight"]
+        }
+    })
+}
+
+fn schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": { "rules": rules_schema(), "unsupported": { "type": "string" } },
         "required": ["rules", "unsupported"]
     })
 }
 
-/// The request to OpenRouter (separate for the tests).
-pub fn body(p: &Problem, teacher: &str, sent: &str, model: &str) -> Value {
-    let user = format!("Orari delle lezioni di [DOCENTE]:\n{}\n\nRichiesta:\n{sent}", bells(p, teacher));
+/// A request to OpenRouter: instructions, the user's message, the answer as JSON with `schema`
+/// (`name` tells the requests apart, also for the fake OpenRouter of the tests).
+pub fn request(model: &str, system: &str, user: &str, name: &str, schema: Value) -> Value {
     json!({
         "model": model,
         // If the chosen model does not answer, OpenRouter tries another one.
         "models": [model, if model == MODEL { FALLBACK } else { MODEL }],
-        "messages": [{ "role": "system", "content": SYSTEM }, { "role": "user", "content": user }],
-        "response_format": { "type": "json_schema", "json_schema": { "name": "regole", "strict": false, "schema": schema() } },
+        "messages": [{ "role": "system", "content": system }, { "role": "user", "content": user }],
+        "response_format": { "type": "json_schema", "json_schema": { "name": name, "strict": false, "schema": schema } },
         "provider": { "data_collection": "deny" },
         "temperature": 0
     })
+}
+
+/// Sends a request and reads the answer's JSON.
+pub fn complete(url: &str, key: &str, body: &Value) -> Result<Value> {
+    answer_json(&ask(url, key, body)?)
+}
+
+/// The request to OpenRouter for one teacher's sentence (separate for the tests).
+pub fn body(p: &Problem, teacher: &str, sent: &str, model: &str) -> Value {
+    let user = format!("Orari delle lezioni di [DOCENTE]:\n{}\n\nRichiesta:\n{sent}", bells(p, teacher));
+    request(model, &format!("{SYSTEM}{CATALOGUE}"), &user, "regole", schema())
 }
 
 fn time(v: &Value) -> Result<Option<u16>> {
@@ -268,6 +355,85 @@ pub fn propose(p: &Problem, teacher: &str, text: &str, answer: &Value) -> Result
     Ok(json!({ "rules": rules, "unsupported": unsupported }))
 }
 
+const SYSTEM_BATCH: &str = "Ricevi le richieste di più docenti sul proprio orario scolastico settimanale (risposte a un modulo, email, appunti) e le trasformi, docente per docente, in regole di un catalogo fisso. I nomi sono stati sostituiti da codici: D1, D2… sono i docenti (l'elenco, con i plessi in cui insegnano, è nel messaggio); [DOCENTE?] è un nome che corrisponde a più docenti. Rispondi solo con JSON secondo lo schema.
+
+Per ogni docente che chiede qualcosa, un elemento di `requests`: `teacher` = il suo codice; `quote` = le sue parole, copiate dal testo; `rules`; `unsupported`. Un docente compare una volta sola. Le richieste di cui non si capisce il docente (senza codice, o con [DOCENTE?]) vanno in `unassigned`, citate.
+
+";
+
+fn batch_schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "requests": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": { "teacher": { "type": "string" }, "quote": { "type": "string" }, "rules": rules_schema(), "unsupported": { "type": "string" } },
+                    "required": ["teacher", "quote", "rules", "unsupported"]
+                }
+            },
+            "unassigned": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["requests", "unassigned"]
+    })
+}
+
+/// The request for the requests of many teachers at once (`sent`: the text without names).
+pub fn batch_body(p: &Problem, ps: &Pseudonyms, sent: &str, model: &str) -> Value {
+    let site_name = |id: &str| p.sites.iter().find(|s| s.id == id).map_or(id.to_string(), |s| s.name.clone());
+    let list: Vec<String> = p.teachers.iter().map(|t| format!("- {} ({})", ps.code(&t.id), sites_of(p, &t.id).iter().map(|s| site_name(s)).collect::<Vec<_>>().join(", "))).collect();
+    let user = format!("Docenti:\n{}\n\nOrari delle lezioni:\n{}\n\nRichieste:\n{sent}", list.join("\n"), bells(p, ""));
+    request(model, &format!("{SYSTEM_BATCH}{CATALOGUE}"), &user, "richieste", batch_schema())
+}
+
+/// Proposals for the requests of many teachers: by teacher (names back in place), each rule
+/// marked if the data already have it; what cannot be given to a teacher apart.
+pub fn propose_batch(p: &Problem, ps: &Pseudonyms, answer: &Value) -> Result<Value> {
+    let mut by: Vec<(String, Vec<String>, Vec<Value>, Vec<String>)> = Vec::new();
+    let mut unassigned: Vec<String> = answer.get("unassigned").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).map(|x| ps.restore(x.trim())).filter(|x| !x.is_empty()).collect()).unwrap_or_default();
+    for item in answer.get("requests").and_then(Value::as_array).cloned().unwrap_or_default() {
+        let quote = ps.restore(item.get("quote").and_then(Value::as_str).unwrap_or_default().trim());
+        let Some(teacher) = item.get("teacher").and_then(Value::as_str).and_then(|c| ps.teacher(c)) else {
+            if !quote.is_empty() {
+                unassigned.push(quote);
+            }
+            continue;
+        };
+        let one = propose(p, teacher, &quote, &item)?;
+        let rules: Vec<Value> = one["rules"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|mut r| {
+                let rule: Option<Rule> = serde_json::from_value(r["rule"].clone()).ok();
+                r["exists"] = json!(rule.is_some_and(|rule| p.constraints.iter().any(|c| c.rule == rule)));
+                r
+            })
+            .collect();
+        let unsupported = ps.restore(one["unsupported"].as_str().unwrap_or_default());
+        match by.iter_mut().find(|(t, ..)| t == teacher) {
+            Some((_, q, r, u)) => {
+                q.push(quote);
+                r.extend(rules);
+                u.push(unsupported);
+            }
+            None => by.push((teacher.to_string(), vec![quote], rules, vec![unsupported])),
+        }
+    }
+    let name = |id: &str| p.teachers.iter().find(|t| t.id == id).map_or(id.to_string(), |t| t.name.clone());
+    by.sort_by_key(|(t, ..)| name(t));
+    let requests: Vec<Value> = by
+        .into_iter()
+        .map(|(t, q, r, u)| {
+            let join = |v: Vec<String>, sep: &str| v.into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(sep);
+            json!({ "teacher": t, "name": name(&t), "quote": join(q, " / "), "rules": r, "unsupported": join(u, "; ") })
+        })
+        .collect();
+    Ok(json!({ "requests": requests, "unassigned": unassigned }))
+}
+
 /// Calls OpenRouter.
 pub fn ask(url: &str, key: &str, body: &Value) -> Result<Value> {
     let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(90))).http_status_as_error(false).build().into();
@@ -335,6 +501,28 @@ mod tests {
         let b = body(&p, "sarti", &sent, "openai/gpt-5.6-luna");
         assert_eq!(b["model"], "openai/gpt-5.6-luna");
         assert_eq!(b["models"], json!(["openai/gpt-5.6-luna", MODEL]));
+    }
+
+    #[test]
+    fn pseudonyms_hide_and_restore() {
+        let mut p = orario_core::demo::secondaria();
+        let anna = p.teachers.iter().find(|t| t.id == "bellandi").unwrap().clone();
+        let mut other = anna.clone();
+        other.id = "anna2".into();
+        other.name = "Anna Zeta".into();
+        p.teachers.push(other);
+        let ps = Pseudonyms::new(&p);
+        let d = ps.code("bellandi").to_string();
+        let z = ps.code("anna2").to_string();
+        let hidden = ps.hide("Bellandi: libero il venerdì. Anna Zeta: niente prima ora. Anna invece no. Chiara D'Angelo ok.");
+        assert!(!hidden.contains("Bellandi") && !hidden.contains("Anna") && !hidden.contains("Zeta") && !hidden.contains("Angelo"), "{hidden}");
+        assert!(hidden.starts_with(&format!("{d}: libero")), "{hidden}");
+        assert!(hidden.contains(&format!("{z}: niente")) && hidden.contains("[DOCENTE?] invece"), "{hidden}");
+        assert_eq!(ps.teacher(&d), Some("bellandi"));
+        assert_eq!(ps.teacher("D999"), None);
+        assert_eq!(ps.restore(&format!("{d} e {z}")), "Anna Bellandi e Anna Zeta");
+        // D1 is not a piece of D12.
+        assert_eq!(ps.restore("D12x D1"), format!("D12x {}", p.teachers[0].name));
     }
 
     #[test]

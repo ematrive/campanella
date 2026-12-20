@@ -503,3 +503,80 @@ fn rules_from_a_sentence() {
     ok(&a, "ai_key_set", json!({ "key": null }));
     assert_eq!(ok(&a, "ai_status", Value::Null)["configured"], false);
 }
+
+type Seen = std::sync::Arc<std::sync::Mutex<Vec<Value>>>;
+
+/// A fake OpenRouter that accepts the key "giusta" and answers by the kind of request (the name
+/// of the JSON schema); every request body is kept in `Seen`.
+fn fake_openrouter() -> (String, Seen) {
+    let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", server.server_addr().to_ip().unwrap());
+    let seen: Seen = Default::default();
+    let log = seen.clone();
+    std::thread::spawn(move || {
+        for mut req in server.incoming_requests() {
+            let mut body = String::new();
+            req.as_reader().read_to_string(&mut body).unwrap();
+            let body: Value = serde_json::from_str(&body).unwrap();
+            log.lock().unwrap().push(body.clone());
+            let user = body["messages"][1]["content"].as_str().unwrap_or_default().to_string();
+            let content = match body["response_format"]["json_schema"]["name"].as_str().unwrap_or_default() {
+                // One line per teacher: "D7: …"; a line without a code is not assigned.
+                "richieste" => {
+                    let asked = user.split("Richieste:\n").nth(1).unwrap_or_default();
+                    let mut requests = Vec::new();
+                    let mut unassigned = Vec::new();
+                    for line in asked.lines().filter(|l| !l.trim().is_empty()) {
+                        match line.split_once(':').filter(|(c, _)| c.starts_with('D') && c[1..].chars().all(|x| x.is_ascii_digit())) {
+                            Some((code, rest)) => {
+                                let rule = if rest.contains("venerdì") { json!({ "type": "free_days", "weight": "high", "count": 1, "days": [4] }) } else { json!({ "type": "unavailable", "weight": "hard", "day": 0, "from": null, "to": "10:00" }) };
+                                requests.push(json!({ "teacher": code, "quote": rest.trim(), "rules": [rule], "unsupported": "" }));
+                            }
+                            None => unassigned.push(json!(line.trim())),
+                        }
+                    }
+                    json!({ "requests": requests, "unassigned": unassigned })
+                }
+                other => json!({ "error": format!("non previsto: {other}") }),
+            };
+            let answer = json!({ "choices": [{ "message": { "content": content.to_string() } }] });
+            let _ = req.respond(tiny_http::Response::from_string(answer.to_string()));
+        }
+    });
+    (url, seen)
+}
+
+fn ai_app(dir: &Path, url: &str) -> (App, Value) {
+    let mut config = Config::new(None, dir.join("work"), "0.0.0-test");
+    config.ai_url = url.to_string();
+    let a = App::new(config);
+    let s = ok(&a, "school_new", json!({ "path": dir.join("demo.campanella"), "name": "Demo", "sample": "demo" }));
+    ok(&a, "ai_key_set", json!({ "key": "giusta" }));
+    (a, s["years"][0]["id"].clone())
+}
+
+/// The requests of many teachers at once: by teacher, no names sent, rules already in the data
+/// marked, requests without a teacher apart.
+#[test]
+fn rules_for_many_teachers_at_once() {
+    let (url, seen) = fake_openrouter();
+    let dir = tempfile::tempdir().unwrap();
+    let (a, year) = ai_app(dir.path(), &url);
+    let text = "Bellandi: vorrebbe il venerdì libero\nPaolo Conti: il lunedì non prima delle 10\nMario Bianchi: il venerdì libero";
+    let r = ok(&a, "ai_rules_batch", json!({ "year": year, "text": text }));
+    let sent = serde_json::to_string(&seen.lock().unwrap()[0]).unwrap();
+    assert!(!sent.contains("Bellandi") && !sent.contains("Conti") && !sent.contains("Paolo"), "{sent}");
+    assert!(sent.contains("Plesso Castello"));
+    let req = r["requests"].as_array().unwrap();
+    assert_eq!(req.len(), 2);
+    assert_eq!(req[0]["name"], "Anna Bellandi");
+    assert_eq!(req[0]["quote"], "vorrebbe il venerdì libero");
+    // The demo already has Bellandi's free Friday.
+    assert_eq!(req[0]["rules"][0]["exists"], true);
+    assert_eq!(req[1]["teacher"], "conti");
+    assert_eq!(req[1]["rules"][0]["text"]["it"], "Paolo Conti: non disponibile il lunedì fino alle 10:00");
+    assert_eq!(req[1]["rules"][0]["exists"], false);
+    assert_eq!(r["unassigned"], json!(["Mario Bianchi: il venerdì libero"]));
+    assert!(r["sent"].as_str().unwrap().contains("Mario Bianchi"));
+    assert!(fails(&a, "ai_rules_batch", json!({ "year": year, "text": " " })).contains("incolla"));
+}

@@ -1,14 +1,16 @@
 // The teachers' wishes and limits, as rules of a fixed catalogue: by form, or written in plain
 // words and turned into rules by the AI (without names; nothing is added before confirming).
 import { ask } from "@tauri-apps/plugin-dialog";
-import { Loader2, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Loader2, Pencil, Plus, Sparkles, Trash2, Users } from "lucide-react";
+import { useState } from "react";
 import { t, tn } from "../../i18n";
 import { api, tx, type Constraint, type Problem, type Rule, type RuleProposal, type RuleType, type Weight, type Year } from "../../lib/api";
 import { aiModel } from "../../lib/aiModel";
 import { Modal } from "../../lib/Modal";
 import { toast } from "../../lib/toast";
+import { AiMissing, useAiConfigured } from "../ai/common";
 import { dayNames } from "../timetable/WeekTable";
+import { BatchRulesDialog } from "./BatchRulesDialog";
 import { weightName } from "../year/DataView";
 import { Empty, Field, newId, Section, toMinutes, toTime } from "./common";
 
@@ -179,11 +181,8 @@ function AiDialog({ year, teacher: first, onAdd, onClose }: { year: Year; teache
   const [teacher, setTeacher] = useState(first);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [configured, setConfigured] = useState<boolean | null>(null);
+  const configured = useAiConfigured();
   const [answer, setAnswer] = useState<{ rules: (RuleProposal & { on: boolean })[]; unsupported: string; sent: string; model: string } | null>(null);
-  useEffect(() => {
-    api.aiStatus().then((s) => setConfigured(s.configured), () => setConfigured(false));
-  }, []);
   const propose = async () => {
     setBusy(true);
     setAnswer(null);
@@ -232,7 +231,7 @@ function AiDialog({ year, teacher: first, onAdd, onClose }: { year: Year; teache
         </>
       }
     >
-      {configured === false && <p className="mb-3 rounded-md bg-amber-50 p-2 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-300">{t("Per usare l'AI serve una chiave di OpenRouter: inseriscila nelle Impostazioni (la rotella in alto).")}</p>}
+      <AiMissing configured={configured} />
       <div className="space-y-3">
         <Field label={t("Docente")} id="ai-teacher">
           <select id="ai-teacher" className="field" value={teacher} onChange={(e) => (setTeacher(e.target.value), setAnswer(null))}>
@@ -285,6 +284,7 @@ export function RulesEditor({ year, save }: { year: Year; save: (p: Problem) => 
   const [who, setWho] = useState("");
   const [editing, setEditing] = useState<{ c: Constraint; isNew: boolean } | null>(null);
   const [ai, setAi] = useState(false);
+  const [batch, setBatch] = useState(false);
   const text = new Map(year.rules.map((r) => [r.id, r]));
   const list = p.constraints.filter((c) => !who || c.rule.teacher === who);
   const store = async (c: Constraint) => {
@@ -315,6 +315,9 @@ export function RulesEditor({ year, save }: { year: Year; save: (p: Problem) => 
           </select>
           <button className="btn" disabled={!p.teachers.length} onClick={() => setAi(true)}>
             <Sparkles className="size-4" /> {t("Scrivi a parole")}
+          </button>
+          <button className="btn" disabled={!p.teachers.length} onClick={() => setBatch(true)}>
+            <Users className="size-4" /> {t("Richieste di tutti")}
           </button>
           <button className="btn" disabled={!p.teachers.length} onClick={() => setEditing({ c: fresh(), isNew: true })}>
             <Plus className="size-4" /> {t("Nuova regola")}
@@ -352,6 +355,17 @@ export function RulesEditor({ year, save }: { year: Year; save: (p: Problem) => 
           onAdd={async (list) => {
             await save({ ...p, constraints: [...p.constraints, ...list] });
             setAi(false);
+            toast(t("Regole aggiunte: {n}.", { n: list.length }));
+          }}
+        />
+      )}
+      {batch && (
+        <BatchRulesDialog
+          year={year}
+          onClose={() => setBatch(false)}
+          onAdd={async (list) => {
+            await save({ ...p, constraints: [...p.constraints, ...list] });
+            setBatch(false);
             toast(t("Regole aggiunte: {n}.", { n: list.length }));
           }}
         />

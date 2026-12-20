@@ -203,6 +203,14 @@ export interface Version extends VersionRow {
   timetable: Timetable;
   report: Report;
 }
+/** The requests of many teachers at once, by teacher (`exists`: the data already have the rule). */
+export interface BatchAnswer {
+  requests: { teacher: string; name: string; quote: string; rules: (RuleProposal & { exists: boolean })[]; unsupported: string }[];
+  unassigned: string[];
+  sent: string;
+  model: string;
+}
+
 export interface RuleProposal {
   weight: Weight;
   rule: Rule;
@@ -236,6 +244,7 @@ export const api = {
   substitute: (year: number, teacher: string, name: string, from: string, keepRules: boolean) => call<{ teacher: string; school: School }>("substitute", { year, teacher, name, from, keepRules }),
   aiStatus: () => call<{ configured: boolean; model: string; models: { id: string; name: string }[] }>("ai_status"),
   aiKeySet: (key: string | null) => call<null>("ai_key_set", { key }),
+  aiRulesBatch: (year: number, text: string, model: string) => call<BatchAnswer>("ai_rules_batch", { year, text, model: model || null }),
   aiRules: (year: number, teacher: string, text: string, model: string) => call<{ rules: RuleProposal[]; unsupported: string; sent: string; model: string }>("ai_rules", { year, teacher, text, model: model || null }),
   generateStart: (year: number, count: number, seconds: number, keep = false) => call<null>("generate_start", { year, count, seconds, keep }),
   generateStatus: () => call<Job>("generate_status"),

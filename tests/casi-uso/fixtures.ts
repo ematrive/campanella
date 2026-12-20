@@ -51,7 +51,7 @@ async function waitForBackend(port: number, proc: ChildProcess) {
 /** What the fake OpenRouter received: the key and the request. */
 export interface AiRequest {
   auth: string;
-  body: { model: string; messages: { role: string; content: string }[] };
+  body: { model: string; messages: { role: string; content: string }[]; response_format?: { json_schema?: { name: string } } };
 }
 
 /** The fake OpenRouter: with the key «chiave-di-prova», a request about Monday becomes «not
@@ -70,6 +70,25 @@ function fakeOpenRouter(port: number, requests: AiRequest[]): Promise<Server> {
         return res.end(JSON.stringify({ error: { message: "No auth credentials found" } }));
       }
       const text: string = body.messages?.[1]?.content ?? "";
+      const answer = (content: unknown) => res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(content) } }] }));
+      const kind: string = body.response_format?.json_schema?.name ?? "";
+      // Many teachers: one line each, "D7: …" (Friday → a free Friday, else not before 10 on
+      // Monday); a line without a code is not assigned.
+      if (kind === "richieste") {
+        const asked = text.split("Richieste:\n")[1] ?? "";
+        const requests: unknown[] = [];
+        const unassigned: string[] = [];
+        for (const line of asked.split("\n").filter((l) => l.trim())) {
+          const m = line.match(/^(D\d+)\s*:\s*(.*)$/);
+          if (!m) {
+            unassigned.push(line.trim());
+            continue;
+          }
+          const rule = /venerdì|friday/i.test(m[2]) ? { type: "free_days", weight: "high", count: 1, days: [4] } : { type: "unavailable", weight: "hard", day: 0, from: null, to: "10:00" };
+          requests.push({ teacher: m[1], quote: m[2].trim(), rules: [rule], unsupported: /palestra|gym/i.test(m[2]) ? (/gym/i.test(m[2]) ? "the gym is not a rule of the catalogue" : "la palestra non è una regola del catalogo") : "" });
+        }
+        return answer({ requests, unassigned });
+      }
       const rules = /lunedì|monday/i.test(text) ? [{ type: "unavailable", weight: "hard", day: 0, from: null, to: "10:00" }] : [];
       const unsupported = /uscire presto|leave early/i.test(text) ? (/leave early/i.test(text) ? "leaving early on Tuesday is not a rule of the catalogue" : "uscire presto il martedì non è una regola del catalogo") : "";
       res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ rules, unsupported }) } }] }));

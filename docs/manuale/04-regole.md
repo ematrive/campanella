@@ -47,4 +47,17 @@ Nelle stesse **Impostazioni** si sceglie il **modello dell'AI**. Quello consigli
 
 **Privacy**: prima dell'invio, i nomi dei docenti vengono tolti dal testo (al loro posto c'è «[DOCENTE]»); all'AI arrivano solo la richiesta e l'orario delle campanelle. Campanella mostra esattamente cosa ha inviato. Le regole proposte non entrano nell'orario finché non le confermi.
 
+## Le richieste di tutti in una volta
+
+Se hai raccolto le richieste dei docenti con un modulo, per email o in appunti, non serve inserirle una per una: **Richieste di tutti** le prende tutte insieme.
+
+1. Incolla il testo così com'è (per esempio le risposte del modulo copiate dal foglio di calcolo), una richiesta per riga o anche in disordine.
+2. **Proponi le regole**: l'AI capisce chi chiede cosa e propone le regole docente per docente, con le sue parole sopra.
+3. Le regole che ci sono già sono segnate «c'è già» e non spuntate; quello che non diventa una regola è scritto sotto il docente; le richieste di cui non si capisce il docente (un nome che non è tra i docenti, o un nome di battesimo che hanno in due) restano a parte, da inserire a mano.
+4. Controlla, togli le spunte che non vuoi, scegli quanto conta ogni regola e premi **Aggiungi**: le parole del docente restano come nota.
+
+![Le richieste di tutti](img/richieste-di-tutti.png)
+
+**Privacy**: prima dell'invio ogni docente diventa un codice (D1, D2…) e i nomi tornano al loro posto solo sul tuo computer. Il riquadro **Inviato a…** mostra esattamente il testo partito.
+
 Senza chiave tutto il resto funziona: le regole si scrivono con il modulo.

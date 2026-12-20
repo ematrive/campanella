@@ -94,6 +94,11 @@ impl App {
         if self.config.sat_runner.as_ref().is_some_and(|p| p.is_file()) { "cp-sat" } else { "pumpkin" }
     }
 
+    /// The OpenRouter key, or the error that says where to enter it.
+    fn ai_key(&self) -> Result<String> {
+        self.config.secrets.get()?.filter(|k| !k.trim().is_empty()).ok_or_else(|| err!("manca la chiave di OpenRouter: inseriscila nelle Impostazioni", "the OpenRouter key is missing: enter it in Settings"))
+    }
+
     fn workers() -> u32 {
         std::thread::available_parallelism().map_or(4, |n| n.get() as u32)
     }
@@ -473,14 +478,33 @@ impl App {
                 if text.trim().is_empty() {
                     return Err(err!("scrivi la richiesta del docente", "write the teacher's request"));
                 }
-                let key = self.config.secrets.get()?.filter(|k| !k.trim().is_empty()).ok_or_else(|| err!("manca la chiave di OpenRouter: inseriscila nelle Impostazioni", "the OpenRouter key is missing: enter it in Settings"))?;
+                let key = self.ai_key()?;
                 let problem = self.with(|s| Ok(s.year(year)?.1))?;
                 if !problem.teachers.iter().any(|t| t.id == teacher) {
                     return Err(err!("docente non trovato", "teacher not found"));
                 }
                 let sent = ai::anonymize(&text, &problem, &teacher);
-                let answer = ai::ask(&self.config.ai_url, &key, &ai::body(&problem, &teacher, &sent, &model))?;
-                let mut out = ai::propose(&problem, &teacher, &text, &ai::answer_json(&answer)?)?;
+                let answer = ai::complete(&self.config.ai_url, &key, &ai::body(&problem, &teacher, &sent, &model))?;
+                let mut out = ai::propose(&problem, &teacher, &text, &answer)?;
+                out["sent"] = json!(sent);
+                out["model"] = json!(model);
+                Ok(out)
+            }
+            // The requests of many teachers at once (a form's answers, emails…) → proposed rules,
+            // by teacher. Names leave as codes (D1, D2…) and come back here.
+            "ai_rules_batch" => {
+                let year: i64 = arg(args, "year")?;
+                let text: String = arg(args, "text")?;
+                let model = ai::model(arg::<Option<String>>(args, "model")?.as_deref())?;
+                if text.trim().is_empty() {
+                    return Err(err!("incolla le richieste dei docenti", "paste the teachers' requests"));
+                }
+                let key = self.ai_key()?;
+                let problem = self.with(|s| Ok(s.year(year)?.1))?;
+                let ps = ai::Pseudonyms::new(&problem);
+                let sent = ps.hide(&text);
+                let answer = ai::complete(&self.config.ai_url, &key, &ai::batch_body(&problem, &ps, &sent, &model))?;
+                let mut out = ai::propose_batch(&problem, &ps, &answer)?;
                 out["sent"] = json!(sent);
                 out["model"] = json!(model);
                 Ok(out)

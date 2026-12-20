@@ -1,5 +1,9 @@
 # Novità
 
+## Non ancora rilasciata
+
+- Richieste di tutti i docenti in una volta: si incollano le risposte di un modulo, le email o gli appunti e l'AI propone le regole docente per docente (i nomi partono come codici D1, D2…).
+
 ## 0.1.0 — 20 dicembre 2026
 
 Prima versione di prova.

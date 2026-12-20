@@ -47,4 +47,17 @@ In the same **Settings** you choose the **AI model**. The recommended one (Claud
 
 **Privacy**: before sending, teachers' names are removed from the text ("[DOCENTE]" takes their place); the AI only gets the request and the bell schedule. Campanella shows exactly what it sent. Proposed rules do not enter the timetable until you confirm them.
 
+## Everyone's requests at once
+
+If you collected the teachers' requests with a form, by email or in notes, there is no need to enter them one by one: **Everyone's requests** takes them all together.
+
+1. Paste the text as it is (for example the form's answers copied from the spreadsheet), one request per line or even in no order.
+2. **Propose rules**: the AI works out who asks what and proposes the rules teacher by teacher, with their words above.
+3. Rules that are already there are marked "already there" and not ticked; what does not become a rule is written under the teacher; requests whose teacher is unclear (a name that is not among the teachers, or a first name two of them share) stay apart, to enter by hand.
+4. Check, untick what you do not want, choose how much each rule counts and press **Add**: the teacher's words stay as the note.
+
+![Everyone's requests](img/richieste-di-tutti.png)
+
+**Privacy**: before sending, every teacher becomes a code (D1, D2…) and the names go back in place only on your computer. The **Sent to…** box shows exactly the text that left.
+
 Without a key everything else works: rules are written with the form.

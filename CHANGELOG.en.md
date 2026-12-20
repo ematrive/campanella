@@ -1,5 +1,9 @@
 # What's new
 
+## Not released yet
+
+- All the teachers' requests at once: paste a form's answers, emails or notes and the AI proposes the rules teacher by teacher (names leave as codes D1, D2…).
+
 ## 0.1.0 — 20 December 2026
 
 First trial version.

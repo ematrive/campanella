@@ -238,5 +238,12 @@
   "Novità": "What's new",
   "Novità di questo aggiornamento": "What's new in this update",
   "Nessuna versione rilasciata per ora.": "No version released yet.",
-  "Versione {title}": "Version {title}"
+  "Versione {title}": "Version {title}",
+  "Richieste di tutti": "Everyone's requests",
+  "Richieste di tutti i docenti": "All the teachers' requests",
+  "Le richieste, come le hai ricevute": "The requests, as you received them",
+  "Per esempio:\nAnna Bellandi: il venerdì libero, se possibile\nPaolo Conti – il lunedì non prima delle 10 (porta i figli a scuola)\nConti vorrebbe anche non più di 4 ore al giorno": "For example:\nAnna Bellandi: Friday off, if possible\nPaolo Conti – not before 10 on Monday (takes the children to school)\nConti would also like no more than 4 periods a day",
+  "Incolla le risposte di un modulo, le email o i tuoi appunti, anche in disordine: l'AI capisce chi chiede cosa. Prima dell'invio i nomi diventano codici (D1, D2…); le regole si aggiungono solo se le confermi.": "Paste a form's answers, emails or your notes, even in no order: the AI works out who asks what. Before sending, names become codes (D1, D2…); rules are added only if you confirm them.",
+  "c'è già": "already there",
+  "Non so di chi sono: aggiungile a mano": "Not sure whose these are: add them by hand"
 }

@@ -90,5 +90,6 @@ pnpm docs:screenshots                                 # le immagini del manuale 
 | [UC-017](UC-017-sostituzione.md) | Sostituire un docente durante l'anno, con lo storico delle versioni | Durante l'anno |
 | [UC-018](UC-018-rigenerare-alcuni.md) | Un cambio durante l'anno: nuove bozze che cambiano il meno possibile | Durante l'anno |
 | [UC-019](UC-019-novita.md) | Le novità dopo un aggiornamento | Aiuto |
+| [UC-020](UC-020-richieste-di-tutti.md) | Le richieste di tutti i docenti in una volta | Regole |
 
-Totale: 19 casi d'uso, tutti automatizzati.
+Totale: 20 casi d'uso, tutti automatizzati.
