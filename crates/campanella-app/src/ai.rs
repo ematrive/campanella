@@ -581,6 +581,44 @@ pub fn help_body(question: &str, chapters: &[Chapter], lang: &str, model: &str) 
     request(model, &format!("{SYSTEM_HELP}\n\n{lang}"), &format!("Manuale:\n\n{}\n\nDomanda: {question}", manual.join("\n\n")), "guida", schema)
 }
 
+/// Who answers: OpenRouter with the key, or an agent installed on the computer.
+pub enum Engine {
+    OpenRouter { url: String, key: Option<String>, model: String },
+    Agent { kind: crate::agents::Kind, path: std::path::PathBuf },
+}
+
+impl Engine {
+    /// The OpenRouter model (the request carries one whoever answers).
+    pub fn model(&self) -> &str {
+        match self {
+            Engine::OpenRouter { model, .. } => model,
+            Engine::Agent { .. } => MODEL,
+        }
+    }
+    /// What the interface shows after «Inviato a».
+    pub fn label(&self) -> String {
+        match self {
+            Engine::OpenRouter { model, .. } => model.clone(),
+            Engine::Agent { kind, .. } => kind.name().to_string(),
+        }
+    }
+    pub fn complete(&self, body: &Value) -> Result<Value> {
+        match self {
+            Engine::OpenRouter { url, key, .. } => {
+                let key = key.as_deref().ok_or_else(|| err!("manca la chiave di OpenRouter: inseriscila nelle Impostazioni", "the OpenRouter key is missing: enter it in Settings"))?;
+                complete(url, key, body)
+            }
+            Engine::Agent { kind, path } => crate::agents::complete(*kind, path, body),
+        }
+    }
+}
+
+/// The request of «Prova» in Settings: the smallest answer.
+pub fn test_body(model: &str) -> Value {
+    let schema = json!({ "type": "object", "properties": { "ok": { "type": "string" } }, "required": ["ok"] });
+    request(model, "Rispondi solo con JSON secondo lo schema.", "Rispondi con {\"ok\": \"sì\"}.", "prova", schema)
+}
+
 /// Calls OpenRouter.
 pub fn ask(url: &str, key: &str, body: &Value) -> Result<Value> {
     let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(90))).http_status_as_error(false).build().into();

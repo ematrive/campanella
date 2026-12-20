@@ -7,6 +7,7 @@
 - Confronto di due bozze: docente per docente giorni liberi, ore buche, cambi di plesso e avvisi, le regole rispettate in una sola; l'AI lo riassume a parole.
 - Chiedi alla guida: domande a parole su come usare l'app, con la risposta presa dal manuale e i capitoli da leggere.
 - Estensioni dei file più corte: `.cmpn` per l'istituto e `.cmpn-backup` per il backup; i file `.campanella` e `.campanella-backup` si aprono ancora.
+- L'AI anche senza OpenRouter: in Impostazioni si può scegliere un agente installato sul computer (Claude Code, Codex, Antigravity CLI), che risponde con il proprio abbonamento o piano gratuito; «Prova» controlla che risponda.
 
 ## 0.1.0 — 20 dicembre 2026
 

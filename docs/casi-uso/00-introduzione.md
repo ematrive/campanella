@@ -94,5 +94,6 @@ pnpm docs:screenshots                                 # le immagini del manuale 
 | [UC-021](UC-021-risolvere-avvisi.md) | Risolvere gli avvisi: rimedi verificati e spiegazione | Orario |
 | [UC-022](UC-022-confrontare-bozze.md) | Confrontare due bozze | Bozze |
 | [UC-023](UC-023-chiedi-alla-guida.md) | Chiedere alla guida | Aiuto |
+| [UC-024](UC-024-agente-installato.md) | Usare un agente installato al posto di OpenRouter | AI |
 
-Totale: 23 casi d'uso, tutti automatizzati.
+Totale: 24 casi d'uso, tutti automatizzati.

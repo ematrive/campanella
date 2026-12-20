@@ -1,12 +1,83 @@
-// Language, theme, the OpenRouter key (rules written in plain words) and which solver the app
-// uses.
+// Language, theme, who answers the AI requests (OpenRouter with a key, or an agent installed on
+// the computer) and which solver the app uses.
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { t, uiChoice, setUiLang, type UiLang } from "../../i18n";
-import { aiModel, setAiModel } from "../../lib/aiModel";
-import { api, type Info } from "../../lib/api";
+import { aiEngine, aiModel, setAiEngine, setAiModel, type AiEngine } from "../../lib/aiModel";
+import { api, type Agent, type Info } from "../../lib/api";
 import { Modal } from "../../lib/Modal";
 import { setTheme, useTheme, type Theme } from "../../lib/theme";
 import { toast } from "../../lib/toast";
+import { findAgents } from "../ai/common";
+
+/** OpenRouter or one of the agents found on the computer, and «Prova». */
+function AiEngineChoice() {
+  const [engine, setEngine] = useState<AiEngine>(aiEngine());
+  const [agents, setAgents] = useState<Agent[] | null>(null);
+  const [testing, setTesting] = useState(false);
+  useEffect(() => {
+    findAgents(true).then(setAgents);
+  }, []);
+  const choose = (e: AiEngine) => {
+    setEngine(e);
+    setAiEngine(e);
+  };
+  const test = async () => {
+    setTesting(true);
+    try {
+      const r = await api.aiTest(engine, aiModel());
+      toast(t("{model} risponde.", { model: r.model }));
+    } catch (e) {
+      toast((e as Error).message, "error");
+    } finally {
+      setTesting(false);
+    }
+  };
+  return (
+    <fieldset className="mb-4" data-ai-engine={engine}>
+      <legend className="label">{t("Chi risponde alle richieste all'AI")}</legend>
+      <div className="space-y-1 text-sm">
+        <label className="flex items-center gap-2">
+          <input type="radio" name="ai-engine" checked={engine === "openrouter"} onChange={() => choose("openrouter")} />
+          <span>{t("OpenRouter, con una chiave (a consumo)")}</span>
+        </label>
+        {agents === null ? (
+          <p className="flex items-center gap-2 text-zinc-500">
+            <Loader2 className="size-4 animate-spin" /> {t("Cerco gli agenti installati…")}
+          </p>
+        ) : (
+          agents.map((a) => (
+            <label key={a.kind} className={`flex items-center gap-2 ${a.path ? "" : "text-zinc-400"}`} data-agent={a.kind}>
+              <input type="radio" name="ai-engine" disabled={!a.path} checked={engine === a.kind} onChange={() => choose(a.kind)} />
+              <span>{a.name}</span>
+              {a.path ? (
+                <span className="text-xs text-zinc-500">{a.version ?? t("installato")}</span>
+              ) : (
+                <>
+                  <span className="text-xs">{t("non installato")}</span>
+                  <button type="button" className="text-xs text-sky-600 underline" onClick={() => openUrl(a.site)}>
+                    {t("come installarlo")}
+                  </button>
+                </>
+              )}
+            </label>
+          ))
+        )}
+      </div>
+      {engine === "openrouter" ? (
+        <div className="mt-3">
+          <AiKey />
+        </div>
+      ) : (
+        <p className="mt-2 text-xs text-zinc-500">{t("L'agente installato sul computer risponde con il tuo abbonamento o piano gratuito, con il suo modello predefinito; valgono i suoi termini sui dati. Lavora in una cartella vuota, senza vedere i tuoi file; i nomi dei docenti partono come codici.")}</p>
+      )}
+      <button className="btn btn-sm mt-2" disabled={testing} onClick={test}>
+        {testing && <Loader2 className="size-4 animate-spin" />} {t("Prova")}
+      </button>
+    </fieldset>
+  );
+}
 
 function AiKey() {
   const [configured, setConfigured] = useState<boolean | null>(null);
@@ -32,7 +103,7 @@ function AiKey() {
     }
   };
   return (
-    <div className="mb-4" data-ai-key={configured ? "yes" : "no"}>
+    <div data-ai-key={configured ? "yes" : "no"}>
       <label className="label" htmlFor="set-ai-key">
         {t("Chiave di OpenRouter (regole scritte a parole)")}
       </label>
@@ -121,7 +192,7 @@ export function SettingsDialog({ info, onClose, onNews }: { info: Info | null; o
         <option value="light">{t("Chiaro")}</option>
         <option value="dark">{t("Scuro")}</option>
       </select>
-      <AiKey />
+      <AiEngineChoice />
       {info && (
         <div className="space-y-1 text-sm text-zinc-500" data-engine={info.engine}>
           <div>{info.engine === "cp-sat" ? t("Motore: CP-SAT (OR-Tools), {n} processori.", { n: info.workers }) : t("Motore: Pumpkin (di riserva: CP-SAT non trovato).")}</div>

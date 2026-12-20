@@ -33,7 +33,7 @@ Le regole si modificano (la matita) e si eliminano (il cestino). L'elenco si pu�
 
 ## Scrivere una regola a parole
 
-**Scrivi a parole** trasforma una richiesta scritta come la direbbe il docente in regole, con l'aiuto di un'intelligenza artificiale (tramite OpenRouter). Serve una chiave di OpenRouter, da inserire una volta in **Impostazioni**: resta nel portachiavi del computer.
+**Scrivi a parole** trasforma una richiesta scritta come la direbbe il docente in regole, con l'aiuto di un'intelligenza artificiale (tramite OpenRouter). Serve una chiave di OpenRouter, da inserire una volta in **Impostazioni** (resta nel portachiavi del computer), oppure un agente installato sul computer come Claude Code: vedi [L'AI in Campanella](01-introduzione.md).
 
 Nelle stesse **Impostazioni** si sceglie il **modello dell'AI**. Quello consigliato (Claude Haiku) è veloce ed economico: pochi centesimi ogni cento richieste. In alternativa ci sono modelli di Google, OpenAI e Mistral, oppure, con **Altro modello di OpenRouter…**, il nome di un qualsiasi modello di OpenRouter (per esempio `anthropic/claude-sonnet-5.5`). Se il modello scelto non risponde, OpenRouter ne prova un altro. La scelta resta su quel computer.
 

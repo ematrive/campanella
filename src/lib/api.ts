@@ -2,6 +2,7 @@
 // crates/campanella-app/src/api.rs). The use-case tests send the same calls to campanella-e2e.
 import { invoke } from "@tauri-apps/api/core";
 import { uiLang } from "../i18n";
+import { aiEngine, type AiEngine } from "./aiModel";
 
 /** A message in both languages, from the backend. */
 export interface Text {
@@ -11,7 +12,11 @@ export interface Text {
 
 export const tx = (t: Text | null | undefined) => (t ? (uiLang() === "en" ? t.en : t.it) : "");
 
+// The AI requests go to the engine chosen in Settings.
+const plain = new Set(["ai_status", "ai_key_set", "ai_agents"]);
+
 export async function call<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
+  if (cmd.startsWith("ai_") && !plain.has(cmd) && !("engine" in args)) args = { ...args, engine: aiEngine() };
   try {
     return await invoke<T>("call", { cmd, args });
   } catch (e) {
@@ -227,6 +232,15 @@ export interface RemedyStatus {
   found: Remedy[];
 }
 
+/** An AI agent that can be installed on the computer (path null: not found). */
+export interface Agent {
+  kind: Exclude<AiEngine, "openrouter">;
+  name: string;
+  site: string;
+  path: string | null;
+  version: string | null;
+}
+
 /** Two drafts side by side: only the teachers and the rules that differ. */
 export interface TeacherStats {
   days: number;
@@ -291,6 +305,8 @@ export const api = {
   substitute: (year: number, teacher: string, name: string, from: string, keepRules: boolean) => call<{ teacher: string; school: School }>("substitute", { year, teacher, name, from, keepRules }),
   aiStatus: () => call<{ configured: boolean; model: string; models: { id: string; name: string }[] }>("ai_status"),
   aiKeySet: (key: string | null) => call<null>("ai_key_set", { key }),
+  aiAgents: () => call<Agent[]>("ai_agents"),
+  aiTest: (engine: AiEngine, model: string) => call<{ ok: boolean; model: string }>("ai_test", { engine, model: model || null }),
   remediesStart: (year: number, draft: number | null, seconds?: number) => call<null>("remedies_start", { year, draft, seconds }),
   remediesStatus: () => call<RemedyStatus>("remedies_status"),
   remediesCancel: () => call<null>("remedies_cancel"),

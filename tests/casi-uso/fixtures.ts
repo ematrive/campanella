@@ -51,7 +51,7 @@ async function waitForBackend(port: number, proc: ChildProcess) {
 /** What the fake OpenRouter received: the key and the request. */
 export interface AiRequest {
   auth: string;
-  body: { model: string; messages: { role: string; content: string }[]; response_format?: { json_schema?: { name: string } } };
+  body: { model: string; agent?: string; messages: { role: string; content: string }[]; response_format?: { json_schema?: { name: string } } };
 }
 
 /** The fake OpenRouter: with the key «chiave-di-prova», a request about Monday becomes «not
@@ -101,6 +101,7 @@ function fakeOpenRouter(port: number, requests: AiRequest[]): Promise<Server> {
         const ok = text.includes("=== 04-regole.md ===") && !text.includes("![");
         return answer({ answer: ok ? (en ? "Use **New rule**. See [Teachers' rules](04-regole.md)." : "Usa **Nuova regola**. Vedi [Le regole dei docenti](04-regole.md).") : "?" });
       }
+      if (kind === "prova") return answer({ ok: "sì" });
       if (kind === "confronto") {
         const code = text.match(/\bD\d+\b/)?.[0] ?? "nessuno";
         return answer({ summary: "A ≈ B", points: [`${code} +`] });
@@ -135,7 +136,10 @@ export const test = base.extend<{ app: App; shot: (name: string) => Promise<void
       const ai: AiRequest[] = [];
       const fake = await fakeOpenRouter(1600 + info.workerIndex, ai);
       const exe = process.env.CAMPANELLA_E2E ?? path.join(root, "target", "debug", `campanella-e2e${process.platform === "win32" ? ".exe" : ""}`);
-      const proc = spawn(exe, [String(port)], { stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, OPENROUTER_BASE_URL: `http://127.0.0.1:${1600 + info.workerIndex}` } });
+      // Claude Code is "installed" (a fake that asks the fake OpenRouter); Codex and Antigravity
+      // are not.
+      const agents = process.platform === "win32" ? "" : `claude=${path.join(root, "tests", "casi-uso", "fake-agent.mjs")}`;
+      const proc = spawn(exe, [String(port)], { stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, OPENROUTER_BASE_URL: `http://127.0.0.1:${1600 + info.workerIndex}`, CAMPANELLA_AGENTS: agents } });
       await waitForBackend(port, proc);
       await use({ port, ai });
       proc.kill();

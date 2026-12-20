@@ -708,3 +708,37 @@ fn questions_about_the_app() {
     assert!(user.ends_with("Domanda: Come aggiungo una regola?"), "{user}");
     assert!(fails(&a, "ai_help", json!({ "question": " ", "chapters": [] })).contains("domanda"));
 }
+
+/// An agent installed on the computer in OpenRouter's place (a fake Claude Code): no key needed,
+/// what it gets has no names, the answer becomes rules; an agent that is not there is said so.
+#[cfg(unix)]
+#[test]
+fn rules_from_an_installed_agent() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let fake = dir.path().join("claude");
+    let seen = dir.path().join("visto.txt");
+    let answer = r#"{"type":"result","is_error":false,"result":"","structured_output":{"rules":[{"type":"unavailable","weight":"hard","day":0,"from":null,"to":"10:00"}],"unsupported":""}}"#;
+    std::fs::write(&fake, format!("#!/bin/sh\ncat > '{}'\necho '{answer}'\n", seen.display())).unwrap();
+    std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let mut config = Config::new(None, dir.path().join("work"), "0.0.0-test");
+    config.agents = Some(vec![("claude".into(), fake.clone())]);
+    let a = App::new(config);
+    let s = ok(&a, "school_new", json!({ "path": dir.path().join("demo.cmpn"), "name": "Demo", "sample": "demo" }));
+    let year = s["years"][0]["id"].clone();
+
+    let agents = ok(&a, "ai_agents", Value::Null);
+    assert_eq!(agents[0]["kind"], "claude");
+    assert_eq!(agents[0]["path"], json!(fake));
+    assert!(agents[1]["path"].is_null());
+
+    let r = ok(&a, "ai_rules", json!({ "year": year, "teacher": "bellandi", "text": "Anna Bellandi il lunedì entra alle 10", "engine": "claude" }));
+    assert_eq!(r["model"], "Claude Code");
+    assert_eq!(r["rules"].as_array().unwrap().len(), 1);
+    let sent = std::fs::read_to_string(&seen).unwrap();
+    assert!(sent.contains("[DOCENTE]") && !sent.contains("Bellandi"), "{sent}");
+    assert!(sent.contains("\"rules\""), "the schema goes with the prompt: {sent}");
+
+    assert!(fails(&a, "ai_rules", json!({ "year": year, "teacher": "bellandi", "text": "x", "engine": "codex" })).contains("non è installato"));
+    assert!(fails(&a, "ai_rules", json!({ "year": year, "teacher": "bellandi", "text": "x" })).contains("chiave"));
+}

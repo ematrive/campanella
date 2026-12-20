@@ -38,12 +38,14 @@ pub struct Config {
     pub secrets: Arc<dyn Secrets>,
     /// OpenRouter's API (a local server in the use-case tests).
     pub ai_url: String,
+    /// The agents' programs, fixed (tests); `None`: looked for on the computer.
+    pub agents: Option<Vec<(String, PathBuf)>>,
 }
 
 impl Config {
     /// The key in memory only (tests); the app passes the keychain.
     pub fn new(sat_runner: Option<PathBuf>, work_dir: PathBuf, version: &str) -> Config {
-        Config { sat_runner, work_dir, version: version.into(), secrets: Arc::new(ai::MemorySecrets::default()), ai_url: ai::DEFAULT_URL.into() }
+        Config { sat_runner, work_dir, version: version.into(), secrets: Arc::new(ai::MemorySecrets::default()), ai_url: ai::DEFAULT_URL.into(), agents: None }
     }
 }
 
@@ -123,9 +125,22 @@ impl App {
         })
     }
 
-    /// The OpenRouter key, or the error that says where to enter it.
-    fn ai_key(&self) -> Result<String> {
-        self.config.secrets.get()?.filter(|k| !k.trim().is_empty()).ok_or_else(|| err!("manca la chiave di OpenRouter: inseriscila nelle Impostazioni", "the OpenRouter key is missing: enter it in Settings"))
+    /// Who answers the AI requests: `engine` ("openrouter", the default, or an agent's id) and,
+    /// for OpenRouter, `model`. The key is checked only when a request leaves.
+    fn ai_engine(&self, args: &Value) -> Result<ai::Engine> {
+        let engine: Option<String> = arg(args, "engine")?;
+        match engine.as_deref().unwrap_or("openrouter") {
+            "openrouter" => {
+                let model = ai::model(arg::<Option<String>>(args, "model")?.as_deref())?;
+                let key = self.config.secrets.get()?.filter(|k| !k.trim().is_empty());
+                Ok(ai::Engine::OpenRouter { url: self.config.ai_url.clone(), key, model })
+            }
+            id => {
+                let kind = crate::agents::Kind::from_id(id).ok_or_else(|| err!("motore AI sconosciuto: {}", "unknown AI engine: {}", id))?;
+                let path = crate::agents::find(kind, self.config.agents.as_deref()).ok_or_else(|| err!("{} non è installato su questo computer", "{} is not installed on this computer", kind.name()))?;
+                Ok(ai::Engine::Agent { kind, path })
+            }
+        }
     }
 
     fn workers() -> u32 {
@@ -526,6 +541,14 @@ impl App {
                 let models: Vec<Value> = ai::MODELS.iter().map(|(id, name)| json!({ "id": id, "name": name })).collect();
                 Ok(json!({ "configured": key.is_some_and(|k| !k.trim().is_empty()), "model": ai::MODEL, "models": models }))
             }
+            // The agents installed on the computer (Claude Code, Codex, Antigravity CLI).
+            "ai_agents" => Ok(json!(crate::agents::list(self.config.agents.as_deref()))),
+            // «Prova» in Settings: the smallest request to the chosen engine.
+            "ai_test" => {
+                let engine = self.ai_engine(args)?;
+                let answer = engine.complete(&ai::test_body(engine.model()))?;
+                Ok(json!({ "ok": answer.get("ok").is_some(), "model": engine.label() }))
+            }
             "ai_key_set" => {
                 let key: Option<String> = arg(args, "key")?;
                 let key = key.map(|k| k.trim().to_string()).filter(|k| !k.is_empty());
@@ -537,20 +560,20 @@ impl App {
                 let year: i64 = arg(args, "year")?;
                 let teacher: String = arg(args, "teacher")?;
                 let text: String = arg(args, "text")?;
-                let model = ai::model(arg::<Option<String>>(args, "model")?.as_deref())?;
+                let engine = self.ai_engine(args)?;
+                let model = engine.model().to_string();
                 if text.trim().is_empty() {
                     return Err(err!("scrivi la richiesta del docente", "write the teacher's request"));
                 }
-                let key = self.ai_key()?;
                 let problem = self.with(|s| Ok(s.year(year)?.1))?;
                 if !problem.teachers.iter().any(|t| t.id == teacher) {
                     return Err(err!("docente non trovato", "teacher not found"));
                 }
                 let sent = ai::anonymize(&text, &problem, &teacher);
-                let answer = ai::complete(&self.config.ai_url, &key, &ai::body(&problem, &teacher, &sent, &model))?;
+                let answer = engine.complete(&ai::body(&problem, &teacher, &sent, &model))?;
                 let mut out = ai::propose(&problem, &teacher, &text, &answer)?;
                 out["sent"] = json!(sent);
-                out["model"] = json!(model);
+                out["model"] = json!(engine.label());
                 Ok(out)
             }
             // The requests of many teachers at once (a form's answers, emails…) → proposed rules,
@@ -558,18 +581,18 @@ impl App {
             "ai_rules_batch" => {
                 let year: i64 = arg(args, "year")?;
                 let text: String = arg(args, "text")?;
-                let model = ai::model(arg::<Option<String>>(args, "model")?.as_deref())?;
+                let engine = self.ai_engine(args)?;
+                let model = engine.model().to_string();
                 if text.trim().is_empty() {
                     return Err(err!("incolla le richieste dei docenti", "paste the teachers' requests"));
                 }
-                let key = self.ai_key()?;
                 let problem = self.with(|s| Ok(s.year(year)?.1))?;
                 let ps = ai::Pseudonyms::new(&problem);
                 let sent = ps.hide(&text);
-                let answer = ai::complete(&self.config.ai_url, &key, &ai::batch_body(&problem, &ps, &sent, &model))?;
+                let answer = engine.complete(&ai::batch_body(&problem, &ps, &sent, &model))?;
                 let mut out = ai::propose_batch(&problem, &ps, &answer)?;
                 out["sent"] = json!(sent);
-                out["model"] = json!(model);
+                out["model"] = json!(engine.label());
                 Ok(out)
             }
 
@@ -579,8 +602,8 @@ impl App {
                 let year: i64 = arg(args, "year")?;
                 let draft: Option<i64> = arg(args, "draft")?;
                 let lang: String = arg::<Option<String>>(args, "lang")?.unwrap_or_else(|| "it".into());
-                let model = ai::model(arg::<Option<String>>(args, "model")?.as_deref())?;
-                let key = self.ai_key()?;
+                let engine = self.ai_engine(args)?;
+                let model = engine.model().to_string();
                 let (problem, timetable) = self.with(|s| {
                     let (_, p, fin, _) = s.year(year)?;
                     let t = match draft {
@@ -597,10 +620,10 @@ impl App {
                 };
                 let ps = ai::Pseudonyms::new(&problem);
                 let sent = ai::explain_message(&problem, &report, &found, &ps);
-                let answer = ai::complete(&self.config.ai_url, &key, &ai::explain_body(&sent, &lang, &model))?;
+                let answer = engine.complete(&ai::explain_body(&sent, &lang, &model))?;
                 let mut out = ai::explain_answer(&ps, &answer);
                 out["sent"] = json!(sent);
-                out["model"] = json!(model);
+                out["model"] = json!(engine.label());
                 Ok(out)
             }
 
@@ -614,15 +637,15 @@ impl App {
             "ai_compare" => {
                 let (a, b): (i64, i64) = (arg(args, "a")?, arg(args, "b")?);
                 let lang: String = arg::<Option<String>>(args, "lang")?.unwrap_or_else(|| "it".into());
-                let model = ai::model(arg::<Option<String>>(args, "model")?.as_deref())?;
-                let key = self.ai_key()?;
+                let engine = self.ai_engine(args)?;
+                let model = engine.model().to_string();
                 let (problem, c) = self.compare(a, b)?;
                 let ps = ai::Pseudonyms::new(&problem);
                 let sent = ai::compare_message(&c, &ps);
-                let answer = ai::complete(&self.config.ai_url, &key, &ai::compare_body(&sent, &lang, &model))?;
+                let answer = engine.complete(&ai::compare_body(&sent, &lang, &model))?;
                 let mut out = ai::compare_answer(&ps, &answer);
                 out["sent"] = json!(sent);
-                out["model"] = json!(model);
+                out["model"] = json!(engine.label());
                 Ok(out)
             }
 
@@ -632,17 +655,17 @@ impl App {
                 let question: String = arg(args, "question")?;
                 let chapters: Vec<ai::Chapter> = arg(args, "chapters")?;
                 let lang: String = arg::<Option<String>>(args, "lang")?.unwrap_or_else(|| "it".into());
-                let model = ai::model(arg::<Option<String>>(args, "model")?.as_deref())?;
+                let engine = self.ai_engine(args)?;
+                let model = engine.model().to_string();
                 if question.trim().is_empty() {
                     return Err(err!("scrivi la domanda", "write the question"));
                 }
                 if chapters.iter().map(|c| c.text.len()).sum::<usize>() > 400_000 {
                     return Err(err!("manuale troppo lungo", "manual too long"));
                 }
-                let key = self.ai_key()?;
-                let answer = ai::complete(&self.config.ai_url, &key, &ai::help_body(question.trim(), &chapters, &lang, &model))?;
+                let answer = engine.complete(&ai::help_body(question.trim(), &chapters, &lang, &model))?;
                 let text = answer.get("answer").and_then(Value::as_str).unwrap_or_default().trim().to_string();
-                Ok(json!({ "answer": text, "model": model }))
+                Ok(json!({ "answer": text, "model": engine.label() }))
             }
 
             // ---------- printing ----------

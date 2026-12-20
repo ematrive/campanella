@@ -3,7 +3,8 @@
 //! real institute file and the real solver.
 //!
 //!   campanella-e2e [port]        (default 1432; SAT_RUNNER=/path/sat_runner for CP-SAT,
-//!                                 OPENROUTER_BASE_URL=http://… for a fake OpenRouter)
+//!                                 OPENROUTER_BASE_URL=http://… for a fake OpenRouter,
+//!                                 CAMPANELLA_AGENTS=claude=/path;… for fake agents)
 //!
 //! POST /call {"cmd": "...", "args": {...}} → {"ok": value} or {"err": {"it", "en"}}.
 //! Only for tests: it listens on 127.0.0.1 and has no authentication.
@@ -17,6 +18,11 @@ fn main() {
     // The tests answer in OpenRouter's place (tests/casi-uso/fixtures.ts).
     if let Ok(url) = std::env::var("OPENROUTER_BASE_URL") {
         config.ai_url = url;
+    }
+    // Fixed agents, "claude=/path;codex=/path" (tests/casi-uso/fake-agent.mjs): none is looked
+    // for on the computer.
+    if let Ok(list) = std::env::var("CAMPANELLA_AGENTS") {
+        config.agents = Some(list.split(';').filter_map(|e| e.split_once('=')).map(|(k, p)| (k.to_string(), p.into())).collect());
     }
     let app = App::new(config);
     let server = Server::http(("127.0.0.1", port)).expect("porta occupata");

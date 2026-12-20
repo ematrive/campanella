@@ -7,6 +7,7 @@
 - Two drafts compared: teacher by teacher free days, idle periods, site changes and warnings, the rules kept in only one; the AI sums it up in words.
 - Ask the guide: questions in words about using the app, answered from the manual with the chapters to read.
 - Shorter file extensions: `.cmpn` for the institute and `.cmpn-backup` for the backup; `.campanella` and `.campanella-backup` files still open.
+- The AI without OpenRouter too: in Settings you can choose an agent installed on the computer (Claude Code, Codex, Antigravity CLI), which answers with its own subscription or free plan; «Test» checks that it answers.
 
 ## 0.1.0 — 20 December 2026
 

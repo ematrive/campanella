@@ -153,5 +153,15 @@
   "{s} s trascorsi": "{s} s elapsed",
   "È disponibile Campanella {version} (hai la {current}).": "Campanella {version} is available (you have {current}).",
   "È in corso una generazione per un altro anno scolastico.": "A generation is running for another school year.",
-  "È l'orario definitivo": "It is the final timetable"
+  "È l'orario definitivo": "It is the final timetable",
+  "{model} risponde.": "{model} answers.",
+  "Chi risponde alle richieste all'AI": "Who answers the AI requests",
+  "OpenRouter, con una chiave (a consumo)": "OpenRouter, with a key (pay per use)",
+  "Cerco gli agenti installati…": "Looking for installed agents…",
+  "installato": "installed",
+  "non installato": "not installed",
+  "come installarlo": "how to install it",
+  "L'agente installato sul computer risponde con il tuo abbonamento o piano gratuito, con il suo modello predefinito; valgono i suoi termini sui dati. Lavora in una cartella vuota, senza vedere i tuoi file; i nomi dei docenti partono come codici.": "The agent installed on the computer answers with your subscription or free plan, with its default model; its terms on data apply. It works in an empty folder, without seeing your files; teachers' names leave as codes.",
+  "Prova": "Test",
+  "{name} non è installato su questo computer: scegli un altro motore dell'AI nelle Impostazioni.": "{name} is not installed on this computer: choose another AI engine in Settings."
 }

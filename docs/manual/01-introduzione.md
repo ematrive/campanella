@@ -28,4 +28,13 @@ The guide is always at hand from the book button at the top right. The chapters 
 
 ## The AI in Campanella
 
-The AI (through OpenRouter, with the model chosen in **Settings**) helps in five places, always optional: rules in plain words and [everyone's requests](04-regole.md), the [explanation of the warnings](06-orario-definitivo.md), the [summary of the comparison of drafts](05-bozze.md) and this guide. The same principle always holds: the AI proposes, Campanella checks and you confirm. Teachers' names never leave: codes take their place (D1, D2… or "[DOCENTE]"), and every window shows the text sent. Requests ask OpenRouter not to keep the data. Without a key everything else works.
+The AI helps in five places, always optional: rules in plain words and [everyone's requests](04-regole.md), the [explanation of the warnings](06-orario-definitivo.md), the [summary of the comparison of drafts](05-bozze.md) and this guide. The same principle always holds: the AI proposes, Campanella checks and you confirm. Teachers' names never leave: codes take their place (D1, D2… or "[DOCENTE]"), and every window shows the text sent. Without the AI everything else works.
+
+In **Settings**, **Who answers the AI requests** chooses the engine:
+
+- **OpenRouter**, with a key (pay per use, a few cents per hundred requests) and the model chosen there; requests ask OpenRouter not to keep the data;
+- an **agent installed on the computer**: **Claude Code**, **Codex** (OpenAI) or **Antigravity CLI** (Google). It answers with your subscription or free plan, without a key and without OpenRouter credit, with the agent's default model; the terms of its service apply. Campanella starts it each time in an empty folder, without your files. Agents not installed are greyed out, with the link to install them; after installing one, open it once in the terminal to sign in to your account.
+
+**Test** sends a minimal question to the chosen engine and says whether it answers.
+
+![Choosing the AI engine](img/motore-ai.png)

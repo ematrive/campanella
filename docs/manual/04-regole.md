@@ -33,7 +33,7 @@ Rules are edited (the pencil) and deleted (the bin). The list can be filtered by
 
 ## Writing a rule in plain words
 
-**Write in plain words** turns a request written as the teacher would say it into rules, with the help of an artificial intelligence (through OpenRouter). It needs an OpenRouter key, entered once in **Settings**: it stays in the computer's keychain.
+**Write in plain words** turns a request written as the teacher would say it into rules, with the help of an artificial intelligence (through OpenRouter). It needs an OpenRouter key, entered once in **Settings** (it stays in the computer's keychain), or an agent installed on the computer such as Claude Code: see [The AI in Campanella](01-introduzione.md).
 
 In the same **Settings** you choose the **AI model**. The recommended one (Claude Haiku) is fast and cheap: a few cents per hundred requests. There are also models by Google, OpenAI and Mistral or, with **Another OpenRouter model…**, the name of any OpenRouter model (for example `anthropic/claude-sonnet-5.5`). If the chosen model does not answer, OpenRouter tries another one. The choice stays on that computer.
 
