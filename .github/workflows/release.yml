@@ -45,6 +45,17 @@ jobs:
       - name: sat_runner (CP-SAT)
         shell: bash
         run: node scripts/fetch-sat-runner.mjs
+      # The release notes from the CHANGELOGs (shown by the app when it offers the update); the
+      # tag must be the version written in the app.
+      - name: Note del rilascio
+        id: notes
+        shell: bash
+        run: |
+          v=$(node -p "require('./package.json').version")
+          for f in src-tauri/tauri.conf.json; do node -e "if (require('./$f').version !== '$v') { console.error('$f: versione diversa da $v'); process.exit(1) }"; done
+          grep -q "^version = \"$v\"" src-tauri/Cargo.toml || { echo "src-tauri/Cargo.toml: versione diversa da $v"; exit 1; }
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$v" ]]; then echo "il tag $GITHUB_REF_NAME non è v$v"; exit 1; fi
+          { echo "body<<__NOTE__"; node scripts/release-notes.mjs "$v"; echo "__NOTE__"; } >> "$GITHUB_OUTPUT"
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -54,7 +65,7 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: "Campanella ${{ github.ref_name }}"
-          releaseBody: "Novità: vedi [CHANGELOG.md](https://github.com/ematrive/campanella/blob/main/CHANGELOG.md). Su Mac la prima volta: clic destro sull'app → Apri (l'app non è firmata da Apple)."
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}

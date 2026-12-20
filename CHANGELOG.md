@@ -1,6 +1,6 @@
 # Novità
 
-## Non ancora rilasciata
+## 0.1.0 — 20 dicembre 2026
 
 Prima versione di prova.
 
@@ -16,3 +16,4 @@ Prima versione di prova.
 - Backup e ripristino di tutto l'istituto in un file.
 - Demo per i docenti: due plessi di secondaria di primo grado con 27 docenti inventati, qualche caso limite e l'orario già pronto.
 - Guida dentro l'app; interfaccia in italiano e in inglese; aspetto chiaro o scuro.
+- Aggiornamenti automatici: all'avvio l'app avvisa se c'è una versione nuova e, dopo l'aggiornamento, mostra le novità (anche da Impostazioni → Novità).

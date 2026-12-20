@@ -234,5 +234,9 @@
   "{name} (consigliato)": "{name} (recommended)",
   "Altro modello di OpenRouter…": "Another OpenRouter model…",
   "Nome del modello su OpenRouter": "Model name on OpenRouter",
-  "Il consigliato è veloce ed economico (pochi centesimi ogni cento richieste). Se il modello scelto non risponde, OpenRouter prova con un altro.": "The recommended one is fast and cheap (a few cents per hundred requests). If the chosen model does not answer, OpenRouter tries another one."
+  "Il consigliato è veloce ed economico (pochi centesimi ogni cento richieste). Se il modello scelto non risponde, OpenRouter prova con un altro.": "The recommended one is fast and cheap (a few cents per hundred requests). If the chosen model does not answer, OpenRouter tries another one.",
+  "Novità": "What's new",
+  "Novità di questo aggiornamento": "What's new in this update",
+  "Nessuna versione rilasciata per ora.": "No version released yet.",
+  "Versione {title}": "Version {title}"
 }

@@ -2,11 +2,14 @@
 
 ## Come si fa un rilascio
 
-1. Aggiorna `CHANGELOG.md` e `CHANGELOG.en.md`.
+1. Aggiorna `CHANGELOG.md` e `CHANGELOG.en.md`, con una sezione `## X.Y.Z — data` in tutti e due:
+   sono le novità che l'app mostra (quando propone l'aggiornamento, dopo, e in Impostazioni →
+   Novità). Prova: `node scripts/release-notes.mjs X.Y.Z`.
 2. Porta la versione in `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`.
-3. Commit, poi tag `vX.Y.Z` e push del tag: `.github/workflows/release.yml` compila l'app per Mac
-   (universale: Apple Silicon e Intel), Windows e Linux e pubblica il rilascio su GitHub, con il
-   file `latest.json` che le app installate leggono per aggiornarsi.
+3. Commit, poi tag `vX.Y.Z` e push del tag: `.github/workflows/release.yml` controlla che tag e
+   versioni coincidano, compila l'app per Mac (universale: Apple Silicon e Intel), Windows e Linux
+   e pubblica il rilascio su GitHub, con le note prese dai CHANGELOG e il file `latest.json` che le
+   app installate leggono per aggiornarsi.
 
 ## Il motore di calcolo (`sat_runner`)
 

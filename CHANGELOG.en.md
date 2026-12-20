@@ -1,6 +1,6 @@
 # What's new
 
-## Not released yet
+## 0.1.0 — 20 December 2026
 
 First trial version.
 
@@ -16,3 +16,4 @@ First trial version.
 - Backup and restore of the whole institute in one file.
 - Demo for the teachers: two lower secondary sites with 27 made-up teachers, a few edge cases and the timetable ready.
 - Guide inside the app; interface in Italian and English; light or dark appearance.
+- Automatic updates: at start the app says when there is a new version and, after updating, shows what is new (also from Settings → What's new).

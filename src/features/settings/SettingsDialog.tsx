@@ -93,7 +93,7 @@ function AiModel({ models }: { models: { id: string; name: string }[] }) {
   );
 }
 
-export function SettingsDialog({ info, onClose }: { info: Info | null; onClose: () => void }) {
+export function SettingsDialog({ info, onClose, onNews }: { info: Info | null; onClose: () => void; onNews: () => void }) {
   const { theme } = useTheme();
   return (
     <Modal
@@ -125,7 +125,12 @@ export function SettingsDialog({ info, onClose }: { info: Info | null; onClose: 
       {info && (
         <div className="space-y-1 text-sm text-zinc-500" data-engine={info.engine}>
           <div>{info.engine === "cp-sat" ? t("Motore: CP-SAT (OR-Tools), {n} processori.", { n: info.workers }) : t("Motore: Pumpkin (di riserva: CP-SAT non trovato).")}</div>
-          <div>Campanella {info.version}</div>
+          <div className="flex items-center gap-2">
+            <span>Campanella {info.version}</span>
+            <button className="btn btn-sm" onClick={onNews}>
+              {t("Novità")}
+            </button>
+          </div>
         </div>
       )}
     </Modal>

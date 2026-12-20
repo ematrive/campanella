@@ -89,5 +89,6 @@ pnpm docs:screenshots                                 # le immagini del manuale 
 | [UC-016](UC-016-modifica-a-mano.md) | Modificare a mano l'orario definitivo | Orario |
 | [UC-017](UC-017-sostituzione.md) | Sostituire un docente durante l'anno, con lo storico delle versioni | Durante l'anno |
 | [UC-018](UC-018-rigenerare-alcuni.md) | Un cambio durante l'anno: nuove bozze che cambiano il meno possibile | Durante l'anno |
+| [UC-019](UC-019-novita.md) | Le novità dopo un aggiornamento | Aiuto |
 
-Totale: 18 casi d'uso, tutti automatizzati.
+Totale: 19 casi d'uso, tutti automatizzati.

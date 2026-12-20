@@ -30,13 +30,14 @@ Qualcuno vuole sapere dove deve essere una classe o un docente.
 - **A3 — Sovrapposizioni**: una casella con due lezioni è evidenziata in rosso.
 
 ## Regole
+- Un docente con tutte le lezioni ancora da mettere in orario vede comunque la settimana dei suoi plessi (vuota), con le lezioni da collocare a parte (`week` in `src/lib/grid.ts`).
 - Le righe sono gli orari reali delle ore: plessi con campanelle diverse danno righe diverse nella vista del docente.
 
 ## Criteri di validazione
 - [x] Colonne da lunedì a venerdì, niente sabato; 6 righe, la prima 8:00–9:00.
 - [x] Titolo «Avvisi per 2B».
 - [x] Elenco classi con le due 1A distinte dal plesso.
-- [x] Il docente di religione ha lezioni in «Primaria Collodi» e in «Secondaria Fermi».
+- [x] Un docente in orario in due plessi (il docente di religione, se la bozza ha messo in orario le sue lezioni) vede il nome di tutti e due i plessi e le sue materie.
 - [x] Dopo il ricaricamento il docente scelto è ancora quello.
 
 ## Riferimenti

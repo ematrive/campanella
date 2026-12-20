@@ -38,3 +38,11 @@ Il file `.campanella` contiene tutto: anni, dati, bozze e orari. Il pulsante **B
 ## Lingua e aspetto
 
 Da **Impostazioni** (l'ingranaggio in alto a destra) scegli la lingua dell'interfaccia (italiano o inglese) e l'aspetto chiaro o scuro. Lì vedi anche quale motore di calcolo usa Campanella e inserisci la chiave di OpenRouter, e scegli il modello, per le [regole scritte a parole](04-regole.md).
+
+## Aggiornamenti e novità
+
+All'avvio Campanella controlla se c'è una versione nuova (serve internet; senza, non dice niente). Se c'è, mostra le novità e chiede se aggiornare: con **Aggiorna** scarica la versione nuova, la installa e si riavvia. I dati non si toccano: stanno nel file `.campanella`. Gli aggiornamenti sono firmati: l'app installa solo quelli pubblicati dal progetto.
+
+Al primo avvio dopo un aggiornamento compare **Novità di questo aggiornamento**, con quello che è cambiato. Le novità di tutte le versioni sono anche in **Impostazioni → Novità**.
+
+![Le novità](img/novita.png)

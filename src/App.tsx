@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DataPane } from "./features/data/DataPane";
 import { Drafts } from "./features/drafts/Drafts";
 import { Guide } from "./features/help/Guide";
+import { NewsDialog } from "./features/news/NewsDialog";
 import { SettingsDialog } from "./features/settings/SettingsDialog";
 import { FinalPane } from "./features/final/FinalPane";
 import { BACKUP_EXT, Welcome } from "./features/welcome/Welcome";
@@ -13,7 +14,11 @@ import { api, type Info, type School, type Year } from "./lib/api";
 import { Modal } from "./lib/Modal";
 import { readRecent, rememberRecent } from "./lib/recent";
 import { Toasts, toast } from "./lib/toast";
+import { updatedFrom } from "./lib/changelog";
 import { checkForUpdate } from "./lib/update";
+
+// Once per start (not per render): the version used last time, if the app was updated since.
+const updatedSince = updatedFrom(__APP_VERSION__);
 
 type Tab = "data" | "drafts" | "final";
 const LAST_YEAR = "campanella:year";
@@ -35,6 +40,8 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("data");
   const [guide, setGuide] = useState(false);
   const [settings, setSettings] = useState(false);
+  // What's new: after an update, the releases since the version used last time.
+  const [news, setNews] = useState<{ since?: string } | null>(updatedSince ? { since: updatedSince } : null);
   const [yearDialog, setYearDialog] = useState<null | { mode: "new" | "rename"; name: string; copyFrom: number | null }>(null);
 
   const opened = useCallback((s: School) => {
@@ -166,7 +173,17 @@ export default function App() {
   const overlays = (
     <>
       {guide && <Guide onClose={() => setGuide(false)} />}
-      {settings && <SettingsDialog info={info} onClose={() => setSettings(false)} />}
+      {settings && (
+        <SettingsDialog
+          info={info}
+          onClose={() => setSettings(false)}
+          onNews={() => {
+            setSettings(false);
+            setNews({});
+          }}
+        />
+      )}
+      {news && <NewsDialog since={news.since} onClose={() => setNews(null)} />}
       <Toasts />
     </>
   );

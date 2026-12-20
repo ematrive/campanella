@@ -27,17 +27,34 @@ test("UC-007 Consultare l'orario per classe e per docente", async ({ page, app, 
     await page.getByTitle(T("Precedente")).click();
     await expect(select).toHaveValue(before);
   });
+  // A teacher with lessons in two plessi in this timetable: Prof. Religione, unless the draft
+  // left their lessons out (Pumpkin on a busy computer may not place every lesson).
+  type Y = { problem: { sites: { id: string; name: string }[]; classes: { id: string; site: string }[]; teachers: { id: string; name: string }[]; activities: { id: string; subject: string; classes: string[]; teachers: string[] }[] }; final: { timetable: { placements: { activity: string; slot: unknown }[] } } };
+  const y = await app.call<Y>("year", { id: (await app.call<{ years: { id: number }[] }>("school")).years[0].id });
+  const sitesOf = (teacher: string) => {
+    const out = new Map<string, string>();
+    for (const pl of y.final.timetable.placements) {
+      const a = y.problem.activities.find((x) => x.id === pl.activity)!;
+      if (!pl.slot || !a.teachers.includes(teacher)) continue;
+      const site = y.problem.classes.find((c) => c.id === a.classes[0])!.site;
+      out.set(site, a.subject);
+    }
+    return out;
+  };
+  const who = [...y.problem.teachers].sort((a, b) => (a.id === "rel" ? -1 : b.id === "rel" ? 1 : 0)).find((x) => sitesOf(x.id).size >= 2)!;
   await test.step("4. Per docente: chi lavora in più plessi vede in che plesso è ogni lezione", async () => {
+    expect(who, "nessun docente in orario in due plessi").toBeTruthy();
     await page.getByRole("tab", { name: T("Docenti") }).click();
-    await page.getByLabel(T("Docente")).selectOption({ label: "Prof. Religione" });
+    await page.getByLabel(T("Docente")).selectOption({ label: who.name });
     const week = page.locator("[data-week]");
-    await expect(week).toContainText("Primaria Collodi");
-    await expect(week).toContainText("Secondaria Fermi");
-    await expect(week).toContainText("Religione");
+    for (const [site, subject] of sitesOf(who.id)) {
+      await expect(week).toContainText(y.problem.sites.find((s) => s.id === site)!.name);
+      await expect(week).toContainText(subject);
+    }
     await shot("orario-docente");
   });
   await test.step("5. L'ultima vista scelta resta al riavvio", async () => {
     await page.reload();
-    await expect(page.getByLabel(T("Docente"))).toHaveValue("rel");
+    await expect(page.getByLabel(T("Docente"))).toHaveValue(who.id);
   });
 });

@@ -110,6 +110,11 @@ export function week(p: Problem, t: Timetable, mode: Mode, id: string): Week {
   // Rows: the periods of the class's plesso, or of the teacher's main plesso (the one with most
   // lessons). A lesson in another plesso goes in the row it overlaps most (then the nearest), with
   // its own time written in the cell, as the solver aligns a teacher's day (Grid::axis).
+  // A teacher with no lesson placed yet: the plessi of their classes, so the week still shows.
+  if (mode === "teacher" && !usedSites.size) {
+    for (const a of p.activities) if (mine(a)) for (const c of a.classes) usedSites.set(cls.get(c)?.site ?? "", 0);
+    usedSites.delete("");
+  }
   const home = mode === "class" ? site.get(cls.get(id)?.site ?? "") : site.get([...usedSites.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "");
   const daysOpen = new Set<number>();
   for (const s of mode === "class" ? (home ? [home] : []) : [...usedSites.keys()].map((x) => site.get(x)!)) {

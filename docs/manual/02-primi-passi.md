@@ -38,3 +38,11 @@ The `.campanella` file holds everything: years, data, drafts and timetables. The
 ## Language and appearance
 
 From **Settings** (the gear at the top right) choose the language of the interface (Italian or English) and the light or dark appearance. There you also see which solver Campanella uses, and enter the OpenRouter key, and choose the model, for [rules in plain words](04-regole.md).
+
+## Updates and what's new
+
+At start Campanella checks whether there is a new version (it needs the internet; without it, it says nothing). If there is, it shows what is new and asks whether to update: **Update** downloads the new version, installs it and restarts. The data are not touched: they are in the `.campanella` file. Updates are signed: the app installs only those published by the project.
+
+At the first start after an update, **What's new in this update** shows what has changed. What is new in every version is also in **Settings → What's new**.
+
+![What's new](img/novita.png)
