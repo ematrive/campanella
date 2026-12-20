@@ -1,6 +1,6 @@
 # What's new
 
-## Not released yet
+## 0.2.0 — 20 December 2026
 
 - All the teachers' requests at once: paste a form's answers, emails or notes and the AI proposes the rules teacher by teacher (names leave as codes D1, D2…).
 - Solve the warnings: Campanella tries making one rule lighter at a time and solves again, showing only the changes that help (applied as a new draft); the AI explains the warnings in words.

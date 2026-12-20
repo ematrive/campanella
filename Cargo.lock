@@ -496,7 +496,7 @@ dependencies = [
 
 [[package]]
 name = "campanella"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "campanella-app",
  "dotenvy",
