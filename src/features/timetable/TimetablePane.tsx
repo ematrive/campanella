@@ -1,18 +1,25 @@
 // A timetable seen class by class or teacher by teacher, with the warnings of the one shown and
 // the printouts.
-import { ChevronLeft, ChevronRight, Printer } from "lucide-react";
-import { useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Pin, PinOff, Printer } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { t } from "../../i18n";
-import { api, type Problem, type Report, type Timetable } from "../../lib/api";
-import { entities, week, type Mode } from "../../lib/grid";
+import { api, type Counts, type Move, type Problem, type Report, type Timetable } from "../../lib/api";
+import { applyMove, entities, togglePin, week, type LessonRef, type Mode } from "../../lib/grid";
 import { toast } from "../../lib/toast";
 import { printHtml } from "./print";
 import { Warnings } from "./Warnings";
-import { WEEK_CSS, WEEK_CSS_DARK, WeekTable } from "./WeekTable";
+import { EDIT_CSS, WEEK_CSS, WEEK_CSS_DARK, WeekTable, type EditState } from "./WeekTable";
+
+/** Editing by hand (the final timetable): the year, the warnings now, how to save a change. */
+export interface Editing {
+  year: number;
+  counts: Counts;
+  save: (t: Timetable) => Promise<void>;
+}
 
 const LAST = "campanella:view";
 
-export function TimetablePane({ problem, timetable, report, school, year, status }: { problem: Problem; timetable: Timetable; report: Report; school: string; year: string; status: string }) {
+export function TimetablePane({ problem, timetable, report, school, year, status, editing }: { problem: Problem; timetable: Timetable; report: Report; school: string; year: string; status: string; editing?: Editing }) {
   const saved = (() => {
     try {
       return JSON.parse(localStorage.getItem(LAST) ?? "{}") as { mode?: Mode; class?: string; teacher?: string };
@@ -41,6 +48,61 @@ export function TimetablePane({ problem, timetable, report, school, year, status
   const wk = useMemo(() => (id ? week(problem, timetable, mode, id) : null), [problem, timetable, mode, id]);
   const mine = report.violations.filter((v) => (mode === "class" ? v.classes : v.teachers).includes(id ?? ""));
 
+  // Editing: a lesson picked, and where it can go.
+  const [selected, setSelected] = useState<LessonRef | null>(null);
+  const [moves, setMoves] = useState<Move[] | null>(null);
+  const clear = useCallback(() => {
+    setSelected(null);
+    setMoves(null);
+  }, []);
+  useEffect(clear, [editing?.year, timetable, mode, id, clear]);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === "Escape" && clear();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [clear]);
+  const pick = (l: LessonRef) => {
+    if (!editing) return;
+    if (selected && selected.activity === l.activity && selected.index === l.index) return clear();
+    setSelected(l);
+    setMoves(null);
+    api.moves(editing.year, timetable, l.activity, l.index).then(setMoves, (e) => toast((e as Error).message, "error"));
+  };
+  const cellOf = useCallback(
+    (m: Move) => {
+      if (!wk || !selected) return null;
+      const a = problem.activities.find((x) => x.id === selected.activity);
+      const site = problem.sites.find((s) => s.id === problem.classes.find((c) => c.id === a?.classes[0])?.site);
+      const per = site?.days[m.slot.day]?.[m.slot.period];
+      if (!per || !wk.days.includes(m.slot.day)) return null;
+      return `${m.slot.day}|${wk.rowOf(per)}`;
+    },
+    [wk, selected, problem],
+  );
+  const targets = useMemo(() => {
+    const out = new Map<string, "better" | "same" | "worse" | "bad">();
+    if (!editing || !moves) return out;
+    const rank = { better: 0, same: 1, worse: 2, bad: 3 } as const;
+    for (const m of moves) {
+      const k = cellOf(m);
+      if (!k) continue;
+      const kind = m.counts.blocking > editing.counts.blocking ? "bad" : m.counts.score < editing.counts.score ? "better" : m.counts.score === editing.counts.score ? "same" : "worse";
+      const was = out.get(k);
+      if (!was || rank[kind] < rank[was]) out.set(k, kind);
+    }
+    return out;
+  }, [moves, editing, cellOf]);
+  const drop = async (cell: string) => {
+    if (!editing || !selected || !moves) return;
+    const best = moves.filter((m) => cellOf(m) === cell).sort((a, b) => a.counts.score - b.counts.score)[0];
+    if (!best) return;
+    const l = selected;
+    clear();
+    await editing.save(applyMove(timetable, l, best.slot, best.swap));
+  };
+  const pinned = selected ? timetable.placements.find((p) => p.activity === selected.activity && p.index === selected.index)?.pinned : false;
+  const edit: EditState | undefined = editing ? { selected, targets, onPick: pick, onTarget: drop } : undefined;
+
   const print = async (ids: string[], name: string) => {
     try {
       await api.print(name, printHtml({ school, year, status, problem, timetable, mode, ids }));
@@ -54,7 +116,7 @@ export function TimetablePane({ problem, timetable, report, school, year, status
   const current = list[ix];
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <style>{WEEK_CSS + WEEK_CSS_DARK}</style>
+      <style>{WEEK_CSS + WEEK_CSS_DARK + EDIT_CSS}</style>
       <div className="flex flex-wrap items-center gap-2">
         <div className="inline-flex rounded-md border border-zinc-300 p-0.5 dark:border-zinc-700" role="tablist">
           {(["class", "teacher"] as Mode[]).map((m) => (
@@ -84,8 +146,22 @@ export function TimetablePane({ problem, timetable, report, school, year, status
           <Printer className="size-4" /> {mode === "class" ? t("Stampa tutte le classi") : t("Stampa tutti i docenti")}
         </button>
       </div>
+      {editing && (
+        <div className="flex min-h-9 flex-wrap items-center gap-2 rounded-md bg-sky-50 px-3 py-1 text-sm text-sky-900 dark:bg-sky-950 dark:text-sky-200" data-edit-hint>
+          {selected ? (
+            <>
+              <span className="flex-1">{moves ? t("Scegli dove spostarla: verde la migliora, giallo la peggiora, rosso crea un problema bloccante. Sulla lezione di un'altra materia, le due si scambiano. Esc per lasciarla dov'è.") : t("Cerco dove può andare…")}</span>
+              <button className="btn btn-sm" onClick={() => editing.save(togglePin(timetable, selected)).then(clear)}>
+                {pinned ? <PinOff className="size-4" /> : <Pin className="size-4" />} {pinned ? t("Sblocca") : t("Fissa")}
+              </button>
+            </>
+          ) : (
+            <span>{t("Clicca una lezione per spostarla. Le lezioni spostate a mano restano fisse (●) anche se rigeneri il resto.")}</span>
+          )}
+        </div>
+      )}
       <div className="grid min-h-0 flex-1 grid-cols-[1fr_300px] gap-4">
-        <div className="min-h-0 overflow-auto">{wk && <WeekTable week={wk} mode={mode} multiSite={problem.sites.length > 1} />}</div>
+        <div className="min-h-0 overflow-auto">{wk && <WeekTable week={wk} mode={mode} multiSite={problem.sites.length > 1} edit={edit} />}</div>
         <aside className="min-h-0 overflow-auto">
           <h3 className="mb-2 font-semibold">{t("Avvisi per {name}", { name: current.name })}</h3>
           <Warnings violations={mine} />

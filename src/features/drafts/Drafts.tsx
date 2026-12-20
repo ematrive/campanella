@@ -1,6 +1,6 @@
 // Drafts of a school year: generate them (in the background, with progress), compare them,
 // choose the final one.
-import { Check, Loader2, Play, Square, Trash2, Wand2 } from "lucide-react";
+import { Check, Loader2, Play, Square, Trash2, Wand2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { locale, t } from "../../i18n";
@@ -30,6 +30,9 @@ export function Drafts({ year, school, info, onChanged }: { year: Year; school: 
   const [job, setJob] = useState<Job | null>(null);
   const [prefs, setPrefs] = useState(readPrefs);
   const [tab, setTab] = useState<"timetable" | "warnings">("timetable");
+  // Mid-year: keep the final timetable and move only some teachers' lessons.
+  const [keep, setKeep] = useState(false);
+  const [free, setFree] = useState<string[]>([]);
   const wasRunning = useRef(false);
 
   const load = useCallback(async () => {
@@ -88,7 +91,7 @@ export function Drafts({ year, school, info, onChanged }: { year: Year; school: 
       /* not persisted */
     }
     try {
-      await api.generateStart(year.id, prefs.count, prefs.seconds);
+      await api.generateStart(year.id, prefs.count, prefs.seconds, keep && year.final ? free : null);
       wasRunning.current = true;
       setJob(await api.generateStatus());
     } catch (e) {
@@ -183,7 +186,39 @@ export function Drafts({ year, school, info, onChanged }: { year: Year; school: 
             </>
           )}
         </div>
-      </section>
+              {year.final && (
+          <div className="basis-full border-t border-zinc-200 pt-3 text-sm dark:border-zinc-800" data-keep>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={keep} disabled={!!running} onChange={(e) => setKeep(e.target.checked)} />
+              {t("Parti dall'orario definitivo e sposta solo le lezioni di alcuni docenti (cambi durante l'anno)")}
+            </label>
+            {keep && (
+              <div className="mt-2 flex flex-wrap items-center gap-2 pl-6">
+                <select aria-label={t("Docenti da spostare")} className="field w-64" value="" disabled={!!running} onChange={(e) => e.target.value && setFree([...free, e.target.value])}>
+                  <option value="">{t("Aggiungi un docente…")}</option>
+                  {[...year.problem.teachers]
+                    .filter((x) => !free.includes(x.id))
+                    .sort((a, b) => a.name.localeCompare(b.name))
+                    .map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {x.name}
+                      </option>
+                    ))}
+                </select>
+                {free.map((id) => (
+                  <span key={id} className="badge sev-minor">
+                    {year.problem.teachers.find((x) => x.id === id)?.name ?? id}
+                    <button title={t("Togli")} onClick={() => setFree(free.filter((x) => x !== id))}>
+                      <X className="size-3" />
+                    </button>
+                  </span>
+                ))}
+                <span className="text-zinc-500">{free.length ? t("Le altre lezioni restano dove sono; quelle nuove trovano posto.") : t("Senza docenti scelti si sistemano solo le lezioni nuove.")}</span>
+              </div>
+            )}
+          </div>
+        )}
+</section>
 
       {drafts.length === 0 ? (
         <p className="text-zinc-500">{t("Nessuna bozza per ora.")}</p>

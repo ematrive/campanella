@@ -16,6 +16,16 @@ export interface Entry {
   time?: string;
   start: number;
   end: number;
+  /** The lesson: lesson `index` of activity `activity`. */
+  activity: string;
+  index: number;
+  pinned: boolean;
+}
+
+/** A lesson in the timetable (activity, index of its lessons). */
+export interface LessonRef {
+  activity: string;
+  index: number;
 }
 
 /** Two lessons of the cell at the same time (not just in the same row). */
@@ -30,6 +40,9 @@ export interface Week {
   closed: Set<string>;
   /** Lessons without a place in this timetable. */
   unplaced: string[];
+  loose: (LessonRef & { label: string })[];
+  /** Row of the table for a period of this length at this time. */
+  rowOf: (x: { start: number; end: number }) => number;
 }
 
 export const hhmm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
@@ -56,6 +69,7 @@ export function week(p: Problem, t: Timetable, mode: Mode, id: string): Week {
   const rowsSet = new Map<string, { start: number; end: number }>();
   const cells = new Map<string, Entry[]>();
   const unplaced: string[] = [];
+  const loose: (LessonRef & { label: string })[] = [];
   const usedSites = new Map<string, number>();
   const placed: { day: number; start: number; end: number; entry: Omit<Entry, "start" | "end"> }[] = [];
 
@@ -66,7 +80,9 @@ export function week(p: Problem, t: Timetable, mode: Mode, id: string): Week {
     const teachers = a.teachers.map((x) => teacher.get(x)?.name ?? x).join(", ");
     const s = site.get(cls.get(a.classes[0])?.site ?? "");
     if (!pl.slot || !s) {
-      unplaced.push(`${a.subject} · ${mode === "class" ? teachers : classes}`);
+      const label = `${a.subject} · ${mode === "class" ? teachers : classes}`;
+      unplaced.push(label);
+      loose.push({ activity: a.id, index: pl.index, label });
       continue;
     }
     usedSites.set(s.id, (usedSites.get(s.id) ?? 0) + 1);
@@ -75,8 +91,20 @@ export function week(p: Problem, t: Timetable, mode: Mode, id: string): Week {
     for (let k = 0; k < len; k++) {
       const per = day[pl.slot.period + k];
       if (!per) continue;
-      placed.push({ day: pl.slot.day, start: per.start, end: per.end, entry: { subject: a.subject, classes, teachers, site: s.name, cont: k > 0, support: a.kind === "support" } });
+      placed.push({ day: pl.slot.day, start: per.start, end: per.end, entry: { subject: a.subject, classes, teachers, site: s.name, cont: k > 0, support: a.kind === "support", activity: a.id, index: pl.index, pinned: pl.pinned } });
     }
+  }
+
+  // Lessons added to the data after this timetable was made: not placed yet.
+  const seen = new Set(t.placements.map((pl) => `${pl.activity}|${pl.index}`));
+  for (const a of p.activities) {
+    if (!mine(a)) continue;
+    a.lessons.forEach((_, i) => {
+      if (seen.has(`${a.id}|${i}`)) return;
+      const label = `${a.subject} · ${mode === "class" ? a.teachers.map((x) => teacher.get(x)?.name ?? x).join(", ") : a.classes.map((c) => cls.get(c)?.name ?? c).join(", ")}`;
+      unplaced.push(label);
+      loose.push({ activity: a.id, index: i, label });
+    });
   }
 
   // Rows: the periods of the class's plesso, or of the teacher's main plesso (the one with most
@@ -118,5 +146,27 @@ export function week(p: Problem, t: Timetable, mode: Mode, id: string): Week {
       rows.forEach((r, i) => !here.has(key(r.start, r.end)) && !cells.has(`${d}|${i}`) && closed.add(`${d}|${i}`));
     }
   }
-  return { days, rows, cells, closed, unplaced };
+  return { days, rows, cells, closed, unplaced, loose, rowOf };
+}
+
+/** The timetable with one lesson moved there and pinned (and the lesson it swaps with put in
+ *  its old place, pinned too). Mirrors `apply_move` in crates/campanella-app/src/api.rs. */
+export function applyMove(t: Timetable, l: LessonRef, slot: { day: number; period: number }, swap: LessonRef | null): Timetable {
+  const placements = t.placements.map((p) => ({ ...p }));
+  const old = placements.find((p) => p.activity === l.activity && p.index === l.index)?.slot ?? null;
+  const set = (x: LessonRef, s: { day: number; period: number } | null) => {
+    const p = placements.find((y) => y.activity === x.activity && y.index === x.index);
+    if (p) {
+      p.slot = s;
+      p.pinned = true;
+    } else placements.push({ activity: x.activity, index: x.index, slot: s, pinned: true });
+  };
+  set(l, slot);
+  if (swap) set(swap, old);
+  return { placements };
+}
+
+/** The timetable with a lesson pinned or not. */
+export function togglePin(t: Timetable, l: LessonRef): Timetable {
+  return { placements: t.placements.map((p) => (p.activity === l.activity && p.index === l.index ? { ...p, pinned: !p.pinned } : p)) };
 }

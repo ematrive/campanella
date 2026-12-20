@@ -6,7 +6,6 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use orario_core::describe;
-use orario_core::demo;
 use orario_core::engines::cpsat::CpSat;
 use orario_core::engines::pumpkin::Pumpkin;
 use orario_core::eval::{Report, Severity, assignment_from, evaluate};
@@ -24,6 +23,9 @@ use crate::backup;
 use crate::err;
 use crate::error::Result;
 use crate::store::Store;
+
+/// The demo institute (two secondaria sites), as a backup: see examples/demo-backup.rs.
+pub const DEMO: &str = include_str!("../../../demo/demo-secondaria.campanella-backup");
 
 /// Where the solver is (without `sat_runner` the drafts come from Pumpkin: slower, worse), and
 /// where the OpenRouter key is kept.
@@ -143,11 +145,19 @@ impl App {
                 if name.trim().is_empty() {
                     return Err(err!("manca il nome dell'istituto", "the institute needs a name"));
                 }
-                let s = Store::create(&path, &name)?;
-                match kind {
-                    "comprensivo" => drop(s.add_year(sample::YEAR, &sample::comprensivo())?),
-                    "demo" => drop(s.add_year(demo::YEAR, &demo::secondaria())?),
-                    _ => {}
+                let s = if kind == "demo" {
+                    // The demo with its drafts and final timetable ready (demo/, made with CP-SAT).
+                    if path.exists() {
+                        return Err(err!("il file {} esiste già", "the file {} already exists", path.display()));
+                    }
+                    let mut b = backup::parse(DEMO)?;
+                    b.name = name.trim().to_string();
+                    backup::restore(&b, &path)?
+                } else {
+                    Store::create(&path, &name)?
+                };
+                if kind == "comprensivo" {
+                    s.add_year(sample::YEAR, &sample::comprensivo())?;
                 }
                 *self.school.lock().unwrap() = Some(s);
                 self.school_summary()

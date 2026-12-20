@@ -1,25 +1,54 @@
-// No institute open: create one, open one, or try the sample school.
+// No institute open: create one, open one, restore a backup, or try the sample or demo school.
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { BellRing, FilePlus2, FlaskConical, FolderOpen, X } from "lucide-react";
+import { ArchiveRestore, BellRing, FilePlus2, FlaskConical, FolderOpen, Presentation, X } from "lucide-react";
 import { useState } from "react";
 import { t } from "../../i18n";
-import { api, type School } from "../../lib/api";
+import { api, type BackupInfo, type School } from "../../lib/api";
+import { when } from "../drafts/Drafts";
 import { Modal } from "../../lib/Modal";
 import { forgetRecent, readRecent } from "../../lib/recent";
 import { toast } from "../../lib/toast";
 
 export const EXT = "campanella";
+export const BACKUP_EXT = "campanella-backup";
 
 export function Welcome({ onOpen, onGuide }: { onOpen: (s: School) => void; onGuide: () => void }) {
   const [recent, setRecent] = useState(readRecent);
-  const [asking, setAsking] = useState<null | "new" | "sample">(null);
+  const [asking, setAsking] = useState<null | "new">(null);
   const [name, setName] = useState("");
+  const [restoring, setRestoring] = useState<{ path: string; info: BackupInfo } | null>(null);
 
-  const create = async (sample: boolean, schoolName: string) => {
-    const path = await save({ title: sample ? t("Dove salvare la scuola di esempio") : t("Dove salvare il nuovo istituto"), defaultPath: `${sample ? t("scuola-di-esempio") : schoolName.trim() || t("istituto")}.${EXT}`, filters: [{ name: "Campanella", extensions: [EXT] }] });
+  const create = async (sample: false | "comprensivo" | "demo", schoolName: string) => {
+    const title = sample === "demo" ? t("Dove salvare la demo") : sample ? t("Dove salvare la scuola di esempio") : t("Dove salvare il nuovo istituto");
+    const file = sample === "demo" ? t("demo-secondaria") : sample ? t("scuola-di-esempio") : schoolName.trim() || t("istituto");
+    const path = await save({ title, defaultPath: `${file}.${EXT}`, filters: [{ name: "Campanella", extensions: [EXT] }] });
     if (!path) return;
     try {
-      onOpen(await api.schoolNew(path, schoolName, sample));
+      onOpen(sample ? await api.schoolNewSample(path, schoolName, sample) : await api.schoolNew(path, schoolName));
+    } catch (e) {
+      toast((e as Error).message, "error");
+    }
+  };
+
+  const pickBackup = async () => {
+    const p = await open({ title: t("Scegli il backup da ripristinare"), multiple: false, directory: false, filters: [{ name: t("Backup di Campanella"), extensions: [BACKUP_EXT, "json"] }] });
+    if (!p || Array.isArray(p)) return;
+    try {
+      setRestoring({ path: p, info: await api.backupRead(p) });
+    } catch (e) {
+      toast((e as Error).message, "error");
+    }
+  };
+
+  const restore = async () => {
+    if (!restoring) return;
+    const path = await save({ title: t("Dove salvare l'istituto ripristinato"), defaultPath: `${restoring.info.name}.${EXT}`, filters: [{ name: "Campanella", extensions: [EXT] }] });
+    if (!path) return;
+    try {
+      const s = await api.backupRestore(restoring.path, path);
+      setRestoring(null);
+      toast(t("Istituto ripristinato dal backup."));
+      onOpen(s);
     } catch (e) {
       toast((e as Error).message, "error");
     }
@@ -60,13 +89,29 @@ export function Welcome({ onOpen, onGuide }: { onOpen: (s: School) => void; onGu
               <span className="text-sm text-zinc-500">{t("Un file .campanella creato prima.")}</span>
             </span>
           </button>
-          <button className="card flex items-center gap-3 p-4 text-left hover:border-sky-400" onClick={() => create(true, t("Istituto comprensivo di esempio"))}>
-            <FlaskConical className="size-6 text-sky-600" />
+          <button className="card flex items-center gap-3 p-4 text-left hover:border-sky-400" onClick={pickBackup}>
+            <ArchiveRestore className="size-6 text-sky-600" />
             <span>
-              <span className="block font-medium">{t("Prova con la scuola di esempio")}</span>
-              <span className="text-sm text-zinc-500">{t("Un comprensivo inventato con tre ordini di scuola e plessi in due paesi.")}</span>
+              <span className="block font-medium">{t("Ripristina da un backup…")}</span>
+              <span className="text-sm text-zinc-500">{t("Un file .campanella-backup: tutto l'istituto, con anni, bozze e orari.")}</span>
             </span>
           </button>
+          <div className="grid grid-cols-2 gap-3">
+            <button className="card flex items-center gap-3 p-4 text-left hover:border-sky-400" onClick={() => create("comprensivo", t("Istituto comprensivo di esempio"))}>
+              <FlaskConical className="size-6 shrink-0 text-sky-600" />
+              <span>
+                <span className="block font-medium">{t("Prova con la scuola di esempio")}</span>
+                <span className="text-sm text-zinc-500">{t("Un comprensivo inventato con tre ordini di scuola e plessi in due paesi.")}</span>
+              </span>
+            </button>
+            <button className="card flex items-center gap-3 p-4 text-left hover:border-sky-400" onClick={() => create("demo", t("Istituto comprensivo di Valfiorita (demo)"))}>
+              <Presentation className="size-6 shrink-0 text-sky-600" />
+              <span>
+                <span className="block font-medium">{t("Demo per i docenti")}</span>
+                <span className="text-sm text-zinc-500">{t("Due plessi di secondaria di primo grado, 27 docenti inventati e qualche caso limite; bozze già pronte.")}</span>
+              </span>
+            </button>
+          </div>
         </div>
         {recent.length > 0 && (
           <div className="mt-8">
@@ -93,6 +138,37 @@ export function Welcome({ onOpen, onGuide }: { onOpen: (s: School) => void; onGu
           </button>
         </p>
       </div>
+      {restoring && (
+        <Modal
+          title={t("Ripristina da un backup")}
+          onClose={() => setRestoring(null)}
+          footer={
+            <>
+              <button className="btn" onClick={() => setRestoring(null)}>
+                {t("Annulla")}
+              </button>
+              <button className="btn btn-primary" onClick={restore}>
+                {t("Ripristina")}
+              </button>
+            </>
+          }
+        >
+          <div data-backup-info>
+            <p className="font-medium">{restoring.info.name}</p>
+            <p className="mb-3 text-sm text-zinc-500">{t("Backup del {date}", { date: when(restoring.info.created) })}</p>
+            <ul className="space-y-1 text-sm">
+              {restoring.info.years.map((y) => (
+                <li key={y.name}>
+                  <span className="font-medium">{y.name}</span>: {t("{n} bozze", { n: y.drafts })}
+                  {y.hasFinal ? ` · ${t("orario definitivo")}` : ""}
+                  {y.versions ? ` · ${t("{n} versioni precedenti", { n: y.versions })}` : ""}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-sm text-zinc-500">{t("Poi scegli dove salvare l'istituto ripristinato. Se scegli un file che esiste, viene sostituito.")}</p>
+          </div>
+        </Modal>
+      )}
       {asking === "new" && (
         <Modal
           title={t("Nuovo istituto")}

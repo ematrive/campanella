@@ -1,5 +1,5 @@
-// What a school year contains: plessi with their bells, teachers with their hours, classes,
-// subjects and rules. Read only for now.
+// Summary of a school year: what to check before generating, how much there is, and every
+// plesso, teacher, class and rule at a glance (they are edited in their own sections).
 import { AlertOctagon, AlertTriangle } from "lucide-react";
 import { t } from "../../i18n";
 import { tx, type Weight, type Year } from "../../lib/api";
@@ -10,7 +10,9 @@ const levelName = (l: string) => (l === "infanzia" ? t("Infanzia") : l === "prim
 export const weightName = (w: Weight) => (w === "hard" ? t("Obbligatoria") : w === "high" ? t("Importante") : t("Preferenza"));
 const weightClass = (w: Weight) => (w === "hard" ? "sev-blocking" : w === "high" ? "sev-serious" : "sev-minor");
 
-export function DataView({ year }: { year: Year }) {
+type Go = (part: "sites" | "teachers" | "classes" | "subjects" | "rules" | "spaces") => void;
+
+export function DataView({ year, onGo }: { year: Year; onGo: Go }) {
   const p = year.problem;
   const days = dayNames();
   const hours = (lessons: number[]) => lessons.reduce((a, b) => a + b, 0);
@@ -51,7 +53,28 @@ export function DataView({ year }: { year: Year }) {
               rules: year.rules.length,
             })}
       </p>
-      {empty && <p className="text-sm text-zinc-500">{t("L'inserimento dei dati dall'app arriverà con una prossima versione. Per provare l'app usa la scuola di esempio.")}</p>}
+      {(empty || !p.activities.length) && (
+        <section className="card p-4" data-first-steps>
+          <h2 className="mb-2 font-semibold">{t("Da dove cominciare")}</h2>
+          <ol className="list-decimal space-y-1 pl-5 text-sm">
+            {(
+              [
+                ["sites", t("I plessi, con l'orario delle campanelle."), p.sites.length > 0],
+                ["teachers", t("I docenti (si può incollare un elenco da un foglio di calcolo)."), p.teachers.length > 0],
+                ["classes", t("Le classi di ogni plesso."), p.classes.length > 0],
+                ["subjects", t("Per ogni classe le materie, i docenti e le ore."), p.activities.length > 0],
+                ["rules", t("Le richieste dei docenti, come regole."), p.constraints.length > 0],
+              ] as const
+            ).map(([part, text, done]) => (
+              <li key={part} className={done ? "text-zinc-400 line-through" : undefined}>
+                <button className="text-left hover:underline" onClick={() => onGo(part)}>
+                  {text}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       {p.sites.length > 0 && (
         <section>

@@ -1,13 +1,13 @@
 import { ask } from "@tauri-apps/plugin-dialog";
-import { BellRing, BookOpen, CalendarPlus, LogOut, Pencil, Settings as SettingsIcon, Trash2 } from "lucide-react";
+import { save as saveDialog } from "@tauri-apps/plugin-dialog";
+import { Archive, BellRing, BookOpen, CalendarPlus, LogOut, Pencil, Settings as SettingsIcon, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { DataView } from "./features/year/DataView";
+import { DataPane } from "./features/data/DataPane";
 import { Drafts } from "./features/drafts/Drafts";
 import { Guide } from "./features/help/Guide";
 import { SettingsDialog } from "./features/settings/SettingsDialog";
-import { TimetablePane } from "./features/timetable/TimetablePane";
-import { CountBadges } from "./features/timetable/Warnings";
-import { Welcome } from "./features/welcome/Welcome";
+import { FinalPane } from "./features/final/FinalPane";
+import { BACKUP_EXT, Welcome } from "./features/welcome/Welcome";
 import { t } from "./i18n";
 import { api, type Info, type School, type Year } from "./lib/api";
 import { Modal } from "./lib/Modal";
@@ -136,6 +136,19 @@ export default function App() {
     }
   };
 
+  const backup = async () => {
+    if (!school) return;
+    const day = new Date().toISOString().slice(0, 10);
+    const path = await saveDialog({ title: t("Dove salvare il backup"), defaultPath: `${school.name} ${day}.${BACKUP_EXT}`, filters: [{ name: t("Backup di Campanella"), extensions: [BACKUP_EXT] }] });
+    if (!path) return;
+    try {
+      await api.backupExport(path);
+      toast(t("Backup salvato: {path}", { path }));
+    } catch (e) {
+      toast((e as Error).message, "error");
+    }
+  };
+
   const clearFinal = async () => {
     if (!year || !(await ask(t("Togliere l'orario definitivo? La bozza da cui viene resta tra le bozze."), { title: t("Orario definitivo"), kind: "warning", okLabel: t("Togli"), cancelLabel: t("Annulla") }))) return;
     try {
@@ -203,6 +216,9 @@ export default function App() {
           <CalendarPlus className="size-4" /> {t("Nuovo anno")}
         </button>
         <div className="mx-1 h-6 w-px bg-zinc-200 dark:bg-zinc-800" />
+        <button className="btn btn-sm" title={t("Backup")} onClick={backup}>
+          <Archive className="size-4" />
+        </button>
         <button className="btn btn-sm" title={t("Guida")} onClick={() => setGuide(true)}>
           <BookOpen className="size-4" />
         </button>
@@ -237,29 +253,9 @@ export default function App() {
             </button>
           </nav>
           <div className="flex min-h-0 flex-1 flex-col pb-4">
-            {tab === "data" && <DataView year={year} />}
+            {tab === "data" && <DataPane year={year} reload={loadYear} />}
             {tab === "drafts" && <Drafts year={year} school={school.name} info={info} onChanged={refresh} />}
-            {tab === "final" &&
-              (year.final ? (
-                <div className="flex min-h-0 flex-1 flex-col gap-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-lg font-semibold">{t("Orario definitivo {name}", { name: year.name })}</h2>
-                    <CountBadges counts={year.final.counts} />
-                    <div className="flex-1" />
-                    <button className="btn btn-sm" onClick={clearFinal}>
-                      {t("Togli definitivo")}
-                    </button>
-                  </div>
-                  <TimetablePane problem={year.problem} timetable={year.final.timetable} report={year.final.report} school={school.name} year={year.name} status={t("Orario definitivo")} />
-                </div>
-              ) : (
-                <div className="py-10 text-center text-zinc-500">
-                  <p className="mb-3">{t("Non c'è ancora un orario definitivo: genera le bozze e scegline una.")}</p>
-                  <button className="btn btn-primary" onClick={() => setTab("drafts")}>
-                    {t("Vai alle bozze")}
-                  </button>
-                </div>
-              ))}
+            {tab === "final" && <FinalPane year={year} school={school.name} onChanged={refresh} onClear={clearFinal} onDrafts={() => setTab("drafts")} />}
           </div>
         </main>
       )}

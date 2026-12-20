@@ -1,8 +1,52 @@
-// Language, theme, and which solver the app uses.
+// Language, theme, the OpenRouter key (rules written in plain words) and which solver the app
+// uses.
+import { useEffect, useState } from "react";
 import { t, uiChoice, setUiLang, type UiLang } from "../../i18n";
-import type { Info } from "../../lib/api";
+import { api, type Info } from "../../lib/api";
 import { Modal } from "../../lib/Modal";
 import { setTheme, useTheme, type Theme } from "../../lib/theme";
+import { toast } from "../../lib/toast";
+
+function AiKey() {
+  const [configured, setConfigured] = useState<boolean | null>(null);
+  const [key, setKey] = useState("");
+  useEffect(() => {
+    api.aiStatus().then((s) => setConfigured(s.configured), () => setConfigured(false));
+  }, []);
+  const store = async (k: string | null) => {
+    try {
+      await api.aiKeySet(k);
+      setConfigured(!!k);
+      setKey("");
+      toast(k ? t("Chiave salvata nel portachiavi del sistema.") : t("Chiave tolta."));
+    } catch (e) {
+      toast((e as Error).message, "error");
+    }
+  };
+  return (
+    <div className="mb-4" data-ai-key={configured ? "yes" : "no"}>
+      <label className="label" htmlFor="set-ai-key">
+        {t("Chiave di OpenRouter (regole scritte a parole)")}
+      </label>
+      {configured ? (
+        <div className="flex items-center gap-2 text-sm">
+          <span className="flex-1 text-green-700 dark:text-green-400">{t("Chiave inserita.")}</span>
+          <button className="btn btn-sm" onClick={() => store(null)}>
+            {t("Togli la chiave")}
+          </button>
+        </div>
+      ) : (
+        <div className="flex gap-2">
+          <input id="set-ai-key" className="field font-mono" type="password" placeholder="sk-or-…" value={key} onChange={(e) => setKey(e.target.value)} onKeyDown={(e) => e.key === "Enter" && key.trim() && store(key.trim())} />
+          <button className="btn" disabled={!key.trim()} onClick={() => store(key.trim())}>
+            {t("Salva")}
+          </button>
+        </div>
+      )}
+      <p className="mt-1 text-xs text-zinc-500">{t("Facoltativa: serve solo per trasformare in regole le richieste scritte a parole. Resta nel portachiavi del computer; all'AI non arrivano i nomi dei docenti.")}</p>
+    </div>
+  );
+}
 
 export function SettingsDialog({ info, onClose }: { info: Info | null; onClose: () => void }) {
   const { theme } = useTheme();
@@ -32,6 +76,7 @@ export function SettingsDialog({ info, onClose }: { info: Info | null; onClose: 
         <option value="light">{t("Chiaro")}</option>
         <option value="dark">{t("Scuro")}</option>
       </select>
+      <AiKey />
       {info && (
         <div className="space-y-1 text-sm text-zinc-500" data-engine={info.engine}>
           <div>{info.engine === "cp-sat" ? t("Motore: CP-SAT (OR-Tools), {n} processori.", { n: info.workers }) : t("Motore: Pumpkin (di riserva: CP-SAT non trovato).")}</div>

@@ -270,10 +270,14 @@ fn demo_institute() {
     let dir = tempfile::tempdir().unwrap();
     let a = app(dir.path());
     let s = ok(&a, "school_new", json!({ "path": dir.path().join("demo.campanella"), "name": "Demo", "sample": "demo" }));
+    assert_eq!(s["name"], "Demo");
     let y = ok(&a, "year", json!({ "id": s["years"][0]["id"] }));
     assert_eq!(y["problem"]["sites"].as_array().unwrap().len(), 2);
     assert_eq!(y["issues"].as_array().unwrap().len(), 1);
     assert_eq!(y["issues"][0]["blocking"], false);
+    // Ready to show: drafts and a final timetable with nothing blocking.
+    assert_eq!(y["final"]["counts"]["blocking"], 0);
+    assert_eq!(s["years"][0]["drafts"], 3);
 }
 
 /// The backup of the demo in the repository (demo/) is restored, and its data are those of the
@@ -374,19 +378,16 @@ fn choosing_a_new_draft_keeps_the_old_final() {
 fn generate_again_only_some_teachers() {
     let dir = tempfile::tempdir().unwrap();
     let a = app(dir.path());
+    // The demo comes with its final timetable.
     let s = ok(&a, "school_new", json!({ "path": dir.path().join("ic.campanella"), "name": "IC", "sample": "demo" }));
     let year = s["years"][0]["id"].clone();
-    ok(&a, "generate_start", json!({ "year": year, "count": 1, "seconds": 20 }));
-    wait(&a);
-    let d = ok(&a, "drafts", json!({ "year": year }))[0]["id"].clone();
-    ok(&a, "draft_choose", json!({ "id": d }));
     let before = ok(&a, "year", json!({ "id": year }))["final"]["timetable"].clone();
     ok(&a, "generate_start", json!({ "year": year, "count": 1, "seconds": 10, "free": ["gentile", "testa"] }));
     let st = wait(&a);
     assert_eq!(st["made"], 1, "{st}");
     let drafts = ok(&a, "drafts", json!({ "year": year }));
-    let new = drafts.as_array().unwrap().iter().find(|x| x["id"] != d).unwrap();
-    let after = ok(&a, "draft", json!({ "id": new["id"] }))["timetable"].clone();
+    let newest = drafts.as_array().unwrap().iter().max_by_key(|x| x["id"].as_i64()).unwrap();
+    let after = ok(&a, "draft", json!({ "id": newest["id"] }))["timetable"].clone();
     let p = orario_core::demo::secondaria();
     let free: Vec<&str> = p.activities.iter().filter(|a| a.teachers.iter().any(|t| t == "gentile" || t == "testa")).map(|a| a.id.as_str()).collect();
     let slot = |t: &Value, a: &str, i: u64| t["placements"].as_array().unwrap().iter().find(|p| p["activity"] == a && p["index"] == i).map(|p| p["slot"].clone());

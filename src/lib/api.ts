@@ -38,6 +38,9 @@ export interface Site {
 export interface Teacher {
   id: string;
   name: string;
+  /** Weekly hours of service (18 for a full chair). */
+  hours?: number | null;
+  note?: string;
 }
 export interface Class {
   id: string;
@@ -56,6 +59,21 @@ export interface Activity {
   spread: boolean;
 }
 export type Weight = "low" | "high" | "hard";
+export type Rule =
+  | { type: "unavailable"; teacher: string; day: number; from: number | null; to: number | null }
+  | { type: "free_days"; teacher: string; count: number; days: number[] }
+  | { type: "max_daily_periods"; teacher: string; max: number }
+  | { type: "min_daily_periods"; teacher: string; min: number }
+  | { type: "max_weekly_gaps"; teacher: string; max: number }
+  | { type: "max_consecutive"; teacher: string; max: number }
+  | { type: "max_site_changes"; teacher: string; max: number };
+export type RuleType = Rule["type"];
+export interface Constraint {
+  id: string;
+  weight: Weight;
+  rule: Rule;
+  note: string;
+}
 export interface Problem {
   sites: Site[];
   travel: { from: string; to: string; minutes: number }[];
@@ -64,7 +82,7 @@ export interface Problem {
   classes: Class[];
   resources: { id: string; name: string }[];
   activities: Activity[];
-  constraints: { id: string; weight: Weight; rule: { type: string; teacher: string }; note: string }[];
+  constraints: Constraint[];
 }
 
 export interface Slot {
@@ -111,6 +129,7 @@ export interface YearRow {
   name: string;
   drafts: number;
   hasFinal: boolean;
+  versions: number;
 }
 export interface School {
   path: string;
@@ -161,6 +180,35 @@ export interface Info {
   workers: number;
 }
 
+export interface BackupInfo {
+  name: string;
+  created: string;
+  app: string;
+  years: { name: string; drafts: number; hasFinal: boolean; versions: number }[];
+}
+export interface Move {
+  slot: Slot;
+  swap: { activity: string; index: number } | null;
+  counts: Counts;
+}
+export interface VersionRow {
+  id: number;
+  created: string;
+  note: string;
+  counts: Counts;
+}
+export interface Version extends VersionRow {
+  year: number;
+  problem: Problem;
+  timetable: Timetable;
+  report: Report;
+}
+export interface RuleProposal {
+  weight: Weight;
+  rule: Rule;
+  text: Text;
+}
+
 export const api = {
   info: () => call<Info>("info"),
   school: () => call<School | null>("school"),
@@ -172,7 +220,24 @@ export const api = {
   yearRename: (id: number, name: string) => call<School>("year_rename", { id, name }),
   yearDelete: (id: number) => call<School>("year_delete", { id }),
   year: (id: number) => call<Year>("year", { id }),
-  generateStart: (year: number, count: number, seconds: number) => call<null>("generate_start", { year, count, seconds }),
+  yearSave: (id: number, problem: Problem) => call<null>("year_save", { id, problem }),
+  schoolNewSample: (path: string, name: string, sample: "comprensivo" | "demo") => call<School>("school_new", { path, name, sample }),
+  backupExport: (path: string) => call<string>("backup_export", { path }),
+  backupRead: (path: string) => call<BackupInfo>("backup_read", { path }),
+  backupRestore: (backup: string, path: string) => call<School>("backup_restore", { backup, path }),
+  evaluate: (year: number, timetable: Timetable) => call<{ report: Report; counts: Counts }>("evaluate", { year, timetable }),
+  moves: (year: number, timetable: Timetable, activity: string, index: number) => call<Move[]>("moves", { year, timetable, activity, index }),
+  finalSave: (year: number, timetable: Timetable) => call<null>("final_save", { year, timetable }),
+  versions: (year: number) => call<VersionRow[]>("versions", { year }),
+  version: (id: number) => call<Version>("version", { id }),
+  versionSave: (year: number, note: string) => call<School>("version_save", { year, note }),
+  versionDelete: (id: number) => call<School>("version_delete", { id }),
+  versionRestore: (id: number) => call<School>("version_restore", { id }),
+  substitute: (year: number, teacher: string, name: string, from: string, keepRules: boolean) => call<{ teacher: string; school: School }>("substitute", { year, teacher, name, from, keepRules }),
+  aiStatus: () => call<{ configured: boolean; model: string }>("ai_status"),
+  aiKeySet: (key: string | null) => call<null>("ai_key_set", { key }),
+  aiRules: (year: number, teacher: string, text: string) => call<{ rules: RuleProposal[]; unsupported: string; sent: string }>("ai_rules", { year, teacher, text }),
+  generateStart: (year: number, count: number, seconds: number, free: string[] | null = null) => call<null>("generate_start", { year, count, seconds, free }),
   generateStatus: () => call<Job>("generate_status"),
   generateCancel: () => call<null>("generate_cancel"),
   drafts: (year: number) => call<DraftRow[]>("drafts", { year }),
