@@ -30,6 +30,14 @@ Click a draft to see it: the timetable class by class or teacher by teacher, wit
 
 ![The drafts and the timetable of a class](img/bozze.png)
 
+To choose between two drafts, **Compare** puts them side by side: the warnings of both, how many lessons are in another place and, teacher by teacher, days at school, free days, idle periods, site changes and warnings, in green where the second draft is better for them and in red where it is worse. Only the teachers for whom something changes appear, and below them the rules kept in one draft and not in the other.
+
+![Two drafts compared](img/confronto-bozze.png)
+
+With the OpenRouter key, **Sum up with the AI** puts the comparison in a few lines: which draft looks better and who gains or loses. The AI only gets the numbers of the comparison, with codes (D1, D2…) for the teachers.
+
+If a draft has blocking or serious warnings, **Solve the warnings** looks for ways to remove them: see [The final timetable](06-orario-definitivo.md).
+
 ## Stop a generation
 
 **Stop** interrupts the generation within a few seconds. Finished drafts stay; the one halfway through is not saved.

@@ -514,6 +514,49 @@ pub fn explain_answer(ps: &Pseudonyms, answer: &Value) -> Value {
     json!({ "summary": s(&answer["summary"]), "items": items })
 }
 
+const SYSTEM_COMPARE: &str = "Aiuti il referente dell'orario di una scuola a scegliere tra due bozze dell'orario settimanale dei docenti, A e B, preparate da un programma. Ricevi le differenze già calcolate. I docenti sono indicati con codici (D1, D2…): usali così come sono. Rispondi solo con JSON secondo lo schema.
+
+`summary`: due o tre frasi: quale bozza sembra migliore e perché, o se si equivalgono. `points`: da tre a sei punti brevi su chi ci guadagna e chi ci perde (giorni liberi, ore buche, cambi di plesso, regole rispettate), i più importanti per primi. Linguaggio semplice, niente gergo tecnico, niente invenzioni: usa solo i numeri che ricevi.";
+
+fn compare_schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": { "summary": { "type": "string" }, "points": { "type": "array", "items": { "type": "string" } } },
+        "required": ["summary", "points"]
+    })
+}
+
+/// The message for the comparison of two drafts, names hidden.
+pub fn compare_message(c: &crate::compare::Comparison, ps: &Pseudonyms) -> String {
+    let counts = |k: &crate::remedies::Counts| format!("{} bloccanti, {} gravi, {} lievi", k.blocking, k.serious, k.minor);
+    let teachers: Vec<String> = c
+        .teachers
+        .iter()
+        .map(|t| format!("- {}: giorni di scuola {} → {}, giorni liberi {} → {}, ore buche {} → {}, cambi di plesso {} → {}, avvisi {} → {}", t.name, t.a.days, t.b.days, t.a.free, t.b.free, t.a.gaps, t.b.gaps, t.a.changes, t.b.changes, t.a.warnings, t.b.warnings))
+        .collect();
+    let yes = |b: bool| if b { "rispettata" } else { "non rispettata" };
+    let rules: Vec<String> = c.rules.iter().map(|r| format!("- {}: in A {}, in B {}", r.text.it, yes(r.a), yes(r.b))).collect();
+    let none = |v: &Vec<String>| if v.is_empty() { "- nessuna differenza".to_string() } else { v.join("\n") };
+    ps.hide(&format!(
+        "Avvisi: A {}; B {}.\nLezioni in un posto diverso: {}.\n\nDocenti con differenze (A → B):\n{}\n\nRegole rispettate in una bozza e non nell'altra:\n{}",
+        counts(&c.a),
+        counts(&c.b),
+        c.moved,
+        none(&teachers),
+        none(&rules)
+    ))
+}
+
+pub fn compare_body(sent: &str, lang: &str, model: &str) -> Value {
+    let lang = if lang == "en" { "Write the answer in English." } else { "Scrivi la risposta in italiano." };
+    request(model, &format!("{SYSTEM_COMPARE}\n\n{lang}"), sent, "confronto", compare_schema())
+}
+
+pub fn compare_answer(ps: &Pseudonyms, answer: &Value) -> Value {
+    let points: Vec<String> = answer.get("points").and_then(Value::as_array).cloned().unwrap_or_default().iter().filter_map(Value::as_str).map(|p| ps.restore(p.trim())).collect();
+    json!({ "summary": ps.restore(answer["summary"].as_str().unwrap_or_default().trim()), "points": points })
+}
+
 /// Calls OpenRouter.
 pub fn ask(url: &str, key: &str, body: &Value) -> Result<Value> {
     let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(90))).http_status_as_error(false).build().into();

@@ -110,6 +110,19 @@ impl App {
         if self.config.sat_runner.as_ref().is_some_and(|p| p.is_file()) { "cp-sat" } else { "pumpkin" }
     }
 
+    /// Two drafts of one year compared, with the year's data.
+    fn compare(&self, a: i64, b: i64) -> Result<(Problem, crate::compare::Comparison)> {
+        self.with(|s| {
+            let (da, db) = (s.draft(a)?, s.draft(b)?);
+            if da.year != db.year {
+                return Err(err!("le bozze sono di anni diversi", "the drafts are of different years"));
+            }
+            let problem = s.year(da.year)?.1;
+            let c = crate::compare::compare(&problem, &da.timetable, &db.timetable);
+            Ok((problem, c))
+        })
+    }
+
     /// The OpenRouter key, or the error that says where to enter it.
     fn ai_key(&self) -> Result<String> {
         self.config.secrets.get()?.filter(|k| !k.trim().is_empty()).ok_or_else(|| err!("manca la chiave di OpenRouter: inseriscila nelle Impostazioni", "the OpenRouter key is missing: enter it in Settings"))
@@ -586,6 +599,28 @@ impl App {
                 let sent = ai::explain_message(&problem, &report, &found, &ps);
                 let answer = ai::complete(&self.config.ai_url, &key, &ai::explain_body(&sent, &lang, &model))?;
                 let mut out = ai::explain_answer(&ps, &answer);
+                out["sent"] = json!(sent);
+                out["model"] = json!(model);
+                Ok(out)
+            }
+
+            // Two drafts side by side (no AI).
+            "drafts_compare" => {
+                let (a, b): (i64, i64) = (arg(args, "a")?, arg(args, "b")?);
+                let c = self.compare(a, b)?;
+                Ok(serde_json::to_value(c.1)?)
+            }
+            // The comparison summed up in words by the AI; names leave as codes.
+            "ai_compare" => {
+                let (a, b): (i64, i64) = (arg(args, "a")?, arg(args, "b")?);
+                let lang: String = arg::<Option<String>>(args, "lang")?.unwrap_or_else(|| "it".into());
+                let model = ai::model(arg::<Option<String>>(args, "model")?.as_deref())?;
+                let key = self.ai_key()?;
+                let (problem, c) = self.compare(a, b)?;
+                let ps = ai::Pseudonyms::new(&problem);
+                let sent = ai::compare_message(&c, &ps);
+                let answer = ai::complete(&self.config.ai_url, &key, &ai::compare_body(&sent, &lang, &model))?;
+                let mut out = ai::compare_answer(&ps, &answer);
                 out["sent"] = json!(sent);
                 out["model"] = json!(model);
                 Ok(out)

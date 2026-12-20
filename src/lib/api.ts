@@ -227,6 +227,22 @@ export interface RemedyStatus {
   found: Remedy[];
 }
 
+/** Two drafts side by side: only the teachers and the rules that differ. */
+export interface TeacherStats {
+  days: number;
+  free: number;
+  gaps: number;
+  changes: number;
+  warnings: number;
+}
+export interface Comparison {
+  a: Counts;
+  b: Counts;
+  moved: number;
+  teachers: { teacher: string; name: string; a: TeacherStats; b: TeacherStats }[];
+  rules: { text: Text; a: boolean; b: boolean }[];
+}
+
 export interface Explanation {
   summary: string;
   items: { warning: string; why: string; advice: string }[];
@@ -280,6 +296,8 @@ export const api = {
   remediesCancel: () => call<null>("remedies_cancel"),
   remediesApply: (year: number, index: number) => call<{ draft: number }>("remedies_apply", { year, index }),
   aiExplain: (year: number, draft: number | null, lang: string, model: string) => call<Explanation>("ai_explain", { year, draft, lang, model: model || null }),
+  draftsCompare: (a: number, b: number) => call<Comparison>("drafts_compare", { a, b }),
+  aiCompare: (a: number, b: number, lang: string, model: string) => call<{ summary: string; points: string[]; sent: string; model: string }>("ai_compare", { a, b, lang, model: model || null }),
   aiRulesBatch: (year: number, text: string, model: string) => call<BatchAnswer>("ai_rules_batch", { year, text, model: model || null }),
   aiRules: (year: number, teacher: string, text: string, model: string) => call<{ rules: RuleProposal[]; unsupported: string; sent: string; model: string }>("ai_rules", { year, teacher, text, model: model || null }),
   generateStart: (year: number, count: number, seconds: number, keep = false) => call<null>("generate_start", { year, count, seconds, keep }),

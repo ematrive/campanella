@@ -542,6 +542,10 @@ fn fake_openrouter() -> (String, Seen) {
                     let code = user.split(|c: char| !c.is_alphanumeric()).find(|w| w.len() > 1 && w.starts_with('D') && w[1..].chars().all(|x| x.is_ascii_digit())).unwrap_or("nessuno").to_string();
                     json!({ "summary": format!("Riguarda {code}."), "items": [{ "warning": format!("{code} ha un problema"), "why": "perché sì", "advice": format!("parlane con {code}") }] })
                 }
+                "confronto" => {
+                    let code = user.split(|c: char| !c.is_alphanumeric()).find(|w| w.len() > 1 && w.starts_with('D') && w[1..].chars().all(|x| x.is_ascii_digit())).unwrap_or("nessuno").to_string();
+                    json!({ "summary": "A è meglio.", "points": [format!("{code} ci guadagna")] })
+                }
                 other => json!({ "error": format!("non previsto: {other}") }),
             };
             let answer = json!({ "choices": [{ "message": { "content": content.to_string() } }] });
@@ -659,4 +663,32 @@ fn warnings_explained() {
     assert!(y["problem"]["teachers"].as_array().unwrap().iter().any(|t| t["name"] == who), "{summary}");
     assert_eq!(r["items"][0]["advice"], format!("parlane con {who}"));
     assert_eq!(r["sent"], user);
+}
+
+/// Two drafts compared: only the teachers and rules that differ; the AI's summary with names.
+#[test]
+fn drafts_compared() {
+    let (url, seen) = fake_openrouter();
+    let dir = tempfile::tempdir().unwrap();
+    let (a, year) = ai_app(dir.path(), &url);
+    let d = ok(&a, "drafts", json!({ "year": year }));
+    let (x, y) = (d[0]["id"].clone(), d[1]["id"].clone());
+    let c = ok(&a, "drafts_compare", json!({ "a": x, "b": y }));
+    assert!(c["moved"].as_u64().unwrap() > 0, "{c}");
+    let rows = c["teachers"].as_array().unwrap();
+    assert!(!rows.is_empty());
+    assert!(rows.iter().all(|r| r["a"] != r["b"]));
+    assert!(c["rules"].as_array().unwrap().iter().all(|r| r["a"] != r["b"]));
+    let same = ok(&a, "drafts_compare", json!({ "a": x, "b": x }));
+    assert_eq!((same["moved"].as_u64(), same["teachers"].as_array().unwrap().len()), (Some(0), 0));
+
+    let r = ok(&a, "ai_compare", json!({ "a": x, "b": y, "lang": "en" }));
+    let sent = seen.lock().unwrap()[0].to_string();
+    assert!(sent.contains("Write the answer in English"));
+    for t in rows {
+        assert!(!sent.contains(t["name"].as_str().unwrap()), "{sent}");
+    }
+    let point = r["points"][0].as_str().unwrap();
+    let who = point.trim_end_matches(" ci guadagna");
+    assert!(rows.iter().any(|t| t["name"] == who), "{point}");
 }

@@ -94,6 +94,10 @@ function fakeOpenRouter(port: number, requests: AiRequest[]): Promise<Server> {
         const code = text.match(/\bD\d+\b/)?.[0] ?? "nessuno";
         return answer({ summary: `${code}: summary`, items: [{ warning: `${code}: warning`, why: "why", advice: `advice ${code}` }] });
       }
+      if (kind === "confronto") {
+        const code = text.match(/\bD\d+\b/)?.[0] ?? "nessuno";
+        return answer({ summary: "A ≈ B", points: [`${code} +`] });
+      }
       const rules = /lunedì|monday/i.test(text) ? [{ type: "unavailable", weight: "hard", day: 0, from: null, to: "10:00" }] : [];
       const unsupported = /uscire presto|leave early/i.test(text) ? (/leave early/i.test(text) ? "leaving early on Tuesday is not a rule of the catalogue" : "uscire presto il martedì non è una regola del catalogo") : "";
       res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ rules, unsupported }) } }] }));

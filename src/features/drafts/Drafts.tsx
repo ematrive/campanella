@@ -1,6 +1,6 @@
 // Drafts of a school year: generate them (in the background, with progress), compare them,
 // choose the final one.
-import { Check, LifeBuoy, Loader2, Play, Square, Trash2, Wand2 } from "lucide-react";
+import { Check, GitCompare, LifeBuoy, Loader2, Play, Square, Trash2, Wand2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { locale, t } from "../../i18n";
@@ -9,6 +9,7 @@ import { toast } from "../../lib/toast";
 import { TimetablePane } from "../timetable/TimetablePane";
 import { CountBadges, Warnings } from "../timetable/Warnings";
 import { WarningsHelp } from "../warnings/WarningsHelp";
+import { CompareDialog } from "./CompareDialog";
 
 const SECONDS = [10, 30, 60, 120, 300];
 const PREFS = "campanella:generate";
@@ -34,6 +35,7 @@ export function Drafts({ year, school, info, onChanged }: { year: Year; school: 
   // Mid-year: start from the final timetable and change as little as possible.
   const [keep, setKeep] = useState(false);
   const [help, setHelp] = useState(false);
+  const [comparing, setComparing] = useState(false);
   const wasRunning = useRef(false);
 
   const load = useCallback(async () => {
@@ -230,6 +232,11 @@ export function Drafts({ year, school, info, onChanged }: { year: Year; school: 
                 <h2 className="text-lg font-semibold">{t("Bozza {n}", { n: rank(draft.id) })}</h2>
                 <CountBadges counts={draft.counts} />
                 <div className="flex-1" />
+                {drafts.length > 1 && (
+                  <button className="btn" onClick={() => setComparing(true)}>
+                    <GitCompare className="size-4" /> {t("Confronta")}
+                  </button>
+                )}
                 {draft.counts.blocking + draft.counts.serious > 0 && (
                   <button className="btn" onClick={() => setHelp(true)}>
                     <LifeBuoy className="size-4" /> {t("Risolvi gli avvisi")}
@@ -266,6 +273,7 @@ export function Drafts({ year, school, info, onChanged }: { year: Year; school: 
           <Play className="size-4" /> {t("Premi «Genera bozze» per cominciare.")}
         </p>
       )}
+      {comparing && draft && <CompareDialog drafts={drafts} first={draft.id} onClose={() => setComparing(false)} />}
       {help && draft && (
         <WarningsHelp
           year={year}
