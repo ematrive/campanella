@@ -25,6 +25,11 @@ pub struct Options {
     /// Every lesson must be placed (much stronger for the solver; if no timetable exists, the
     /// relaxed model is solved next).
     pub strict: bool,
+    /// Mid-year changes: where each lesson was, and what moving it costs (in solver units).
+    /// Not a rule: it only steers the solver towards the fewest changes, like `avoid`.
+    pub keep: Vec<Option<(Slot, i64)>>,
+    /// Where to start the search from (the timetable being changed).
+    pub hint: Assignment,
 }
 
 pub struct Formulation {
@@ -67,6 +72,10 @@ pub fn formulate(grid: &Grid, opt: &Options) -> Formulation {
         if opt.strict {
             m.fix(u, 0);
         }
+        if let Some(Some(s)) = opt.hint.get(li) {
+            m.hint.push((u, 0));
+            m.hint.extend(l.starts.iter().zip(&xs).map(|(t, &v)| (v, i64::from(t == s))));
+        }
         if let Some(Some(s)) = opt.pinned.get(li)
             && let Some(k) = l.starts.iter().position(|t| t == s)
         {
@@ -78,6 +87,11 @@ pub fn formulate(grid: &Grid, opt: &Options) -> Formulation {
                 c += (rng.next() % 4) as i64;
             }
             c += opt.avoid.iter().filter(|a| a.get(li) == Some(&Some(*s))).count() as i64;
+            if let Some(Some((was, cost))) = opt.keep.get(li)
+                && was != s
+            {
+                c += cost;
+            }
             m.minimise(c, xs[k]);
         }
         x.push(xs);

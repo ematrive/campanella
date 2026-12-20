@@ -40,4 +40,4 @@ L'utente ha confrontato le bozze e ne sceglie una.
 ## Riferimenti
 - Interfaccia: `src/features/drafts/Drafts.tsx`, `src/App.tsx` (scheda «Orario definitivo»)
 - Backend: `draft_choose`, `final_clear`, `year` (`crates/campanella-app/src/api.rs`)
-- Manuale: [L'orario definitivo](../manuale/05-orario-definitivo.md)
+- Manuale: [L'orario definitivo](../manuale/06-orario-definitivo.md)

@@ -45,4 +45,4 @@ I dati dell'anno sono pronti e l'utente vuole gli orari.
 ## Riferimenti
 - Interfaccia: `src/features/drafts/Drafts.tsx`, `src/features/timetable/Warnings.tsx`
 - Backend: `generate_start`, `generate_status`, `drafts`, `draft`, `draft_delete` (`crates/campanella-app/src/api.rs`); `generate_with` (`crates/orario-core/src/generate.rs`)
-- Manuale: [Generare le bozze](../manuale/04-bozze.md)
+- Manuale: [Generare le bozze](../manuale/05-bozze.md)

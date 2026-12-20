@@ -8,7 +8,9 @@ Quando una bozza ti convince, premi **Scegli come definitivo**. Nell'elenco la b
 
 Gli avvisi dell'orario definitivo sono sempre aggiornati: se cambiano i dati (per esempio una nuova regola), gli avvisi lo dicono subito.
 
-**Togli definitivo** toglie la scelta; la bozza da cui veniva resta tra le bozze.
+**Togli definitivo** toglie la scelta; la bozza da cui veniva resta tra le bozze. Se scegli un'altra bozza al posto del definitivo, quello di prima resta nello **Storico**.
+
+Per ritoccare l'orario a mano, conservarne le versioni o sostituire un docente, vedi [Durante l'anno](07-durante-l-anno.md).
 
 ## Consultare l'orario
 

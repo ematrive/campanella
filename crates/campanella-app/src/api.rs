@@ -10,7 +10,7 @@ use orario_core::engines::cpsat::CpSat;
 use orario_core::engines::pumpkin::Pumpkin;
 use orario_core::eval::{Report, Severity, assignment_from, evaluate};
 use orario_core::model::{ActivityKind, Placement, Slot, Teacher};
-use orario_core::generate::generate_with;
+use orario_core::generate::{Keep, generate_with};
 use orario_core::grid::Grid;
 use orario_core::lin::Engine;
 use orario_core::model::{Problem, Timetable};
@@ -506,9 +506,8 @@ impl App {
         let year: i64 = arg(args, "year")?;
         let count: usize = arg::<Option<usize>>(args, "count")?.unwrap_or(3).clamp(1, 10);
         let seconds: u64 = arg::<Option<u64>>(args, "seconds")?.unwrap_or(30).clamp(1, 600);
-        // Mid-year: the final timetable stays as it is except the lessons of these teachers (and
-        // lessons that are not in it yet).
-        let free: Option<Vec<String>> = arg(args, "free")?;
+        // Mid-year: start from the final timetable and change as little as possible.
+        let keep: bool = arg::<Option<bool>>(args, "keep")?.unwrap_or(false);
         let (problem, base) = self.with(|s| {
             let (_, p, fin, _) = s.year(year)?;
             Ok((p, fin))
@@ -546,31 +545,14 @@ impl App {
             } else {
                 Box::new(Pumpkin { cancel: cancel.clone() })
             };
-            // Pinned lessons of the final timetable stay where they are; with `free`, all of them
-            // but those of the teachers to move.
-            let pinned_before: Vec<(String, u8)> = base.iter().flat_map(|t| t.placements.iter()).filter(|p| p.pinned).map(|p| (p.activity.clone(), p.index)).collect();
-            let base = match (base, &free) {
-                (Some(mut t), Some(free)) => {
-                    for p in &mut t.placements {
-                        let moves = problem.activities.iter().find(|a| a.id == p.activity).is_none_or(|a| a.teachers.iter().any(|x| free.contains(x)));
-                        p.pinned = p.pinned || (!moves && p.slot.is_some());
-                    }
-                    Some(t)
-                }
-                (base, _) => base.filter(|t| t.placements.iter().any(|p| p.pinned)),
-            };
-            let mut drafts = generate_with(&problem, engine.as_ref(), count, Duration::from_secs(seconds), base.as_ref(), &mut |done| {
+            // Lessons pinned in the final timetable stay where they are; with `keep`, the others
+            // move as little as possible.
+            let keep = base.as_ref().filter(|_| keep).map(|t| Keep { timetable: t });
+            let pins = base.as_ref().filter(|t| t.placements.iter().any(|p| p.pinned));
+            let drafts = generate_with(&problem, engine.as_ref(), count, Duration::from_secs(seconds), pins, keep.as_ref(), &mut |done| {
                 job.lock().unwrap().done = done;
                 !cancel.load(Ordering::Relaxed)
             });
-            // Kept only for this generation: the drafts carry the pins the user set, no more.
-            if free.is_some() {
-                for d in &mut drafts {
-                    for p in &mut d.timetable.placements {
-                        p.pinned = pinned_before.contains(&(p.activity.clone(), p.index));
-                    }
-                }
-            }
             let saved = (|| -> Result<usize> {
                 let guard = school.lock().unwrap();
                 let s = guard.as_ref().ok_or_else(|| err!("l'istituto è stato chiuso durante la generazione", "the institute was closed during the generation"))?;

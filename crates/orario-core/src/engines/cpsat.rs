@@ -68,6 +68,11 @@ pub fn to_text(model: &Model) -> String {
     let vars: Vec<String> = model.objective.iter().map(|(_, v)| v.0.to_string()).collect();
     let coeffs: Vec<String> = model.objective.iter().map(|(k, _)| k.to_string()).collect();
     let _ = writeln!(s, "objective {{ vars: [{}] coeffs: [{}] }}", vars.join(", "), coeffs.join(", "));
+    if !model.hint.is_empty() {
+        let vars: Vec<String> = model.hint.iter().map(|(v, _)| v.0.to_string()).collect();
+        let values: Vec<String> = model.hint.iter().map(|(_, x)| x.to_string()).collect();
+        let _ = writeln!(s, "solution_hint {{ vars: [{}] values: [{}] }}", vars.join(", "), values.join(", "));
+    }
     s
 }
 

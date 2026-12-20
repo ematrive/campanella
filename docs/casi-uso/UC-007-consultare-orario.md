@@ -41,4 +41,4 @@ Qualcuno vuole sapere dove deve essere una classe o un docente.
 
 ## Riferimenti
 - Interfaccia: `src/features/timetable/TimetablePane.tsx`, `WeekTable.tsx`, `src/lib/grid.ts`
-- Manuale: [L'orario definitivo](../manuale/05-orario-definitivo.md)
+- Manuale: [L'orario definitivo](../manuale/06-orario-definitivo.md)

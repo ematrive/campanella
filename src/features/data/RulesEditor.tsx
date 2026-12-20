@@ -3,7 +3,7 @@
 import { ask } from "@tauri-apps/plugin-dialog";
 import { Loader2, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { t } from "../../i18n";
+import { t, tn } from "../../i18n";
 import { api, tx, type Constraint, type Problem, type Rule, type RuleProposal, type RuleType, type Weight, type Year } from "../../lib/api";
 import { Modal } from "../../lib/Modal";
 import { toast } from "../../lib/toast";
@@ -221,7 +221,7 @@ function AiDialog({ year, teacher: first, onAdd, onClose }: { year: Year; teache
           </button>
           {answer ? (
             <button className="btn btn-primary" disabled={!chosen} onClick={add}>
-              {t("Aggiungi {n} regole", { n: chosen })}
+              {tn(chosen, "Aggiungi 1 regola", "Aggiungi {n} regole")}
             </button>
           ) : (
             <button className="btn btn-primary" disabled={!configured || !teacher || !text.trim() || busy} onClick={propose}>

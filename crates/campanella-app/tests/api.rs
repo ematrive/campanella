@@ -374,30 +374,49 @@ fn choosing_a_new_draft_keeps_the_old_final() {
     assert_eq!(ok(&a, "versions", json!({ "year": year })).as_array().unwrap().len(), 1);
 }
 
+/// Mid-year: a teacher can no longer come on Monday. The new draft starts from the final
+/// timetable and changes as little as possible: her Monday lessons go, a few others move to make
+/// room, the rest stays where it was. With a weak solver it may not manage, but it never ends
+/// worse than the timetable it started from.
 #[test]
-fn generate_again_only_some_teachers() {
+fn generate_again_changing_as_little_as_possible() {
     let dir = tempfile::tempdir().unwrap();
-    let a = app(dir.path());
+    // With SAT_RUNNER, CP-SAT (which starts from the final timetable); otherwise Pumpkin.
+    let a = App::new(Config::new(std::env::var_os("SAT_RUNNER").map(std::path::PathBuf::from), dir.path().join("work"), "0.0.0-test"));
     // The demo comes with its final timetable.
     let s = ok(&a, "school_new", json!({ "path": dir.path().join("ic.campanella"), "name": "IC", "sample": "demo" }));
     let year = s["years"][0]["id"].clone();
-    let before = ok(&a, "year", json!({ "id": year }))["final"]["timetable"].clone();
-    ok(&a, "generate_start", json!({ "year": year, "count": 1, "seconds": 10, "free": ["gentile", "testa"] }));
+    let y = ok(&a, "year", json!({ "id": year }));
+    let before = y["final"]["timetable"].clone();
+    let p: orario_core::model::Problem = serde_json::from_value(y["problem"].clone()).unwrap();
+    let lessons_of_her: Vec<String> = p.activities.iter().filter(|a| a.teachers.iter().any(|t| t == "bellandi")).map(|a| a.id.clone()).collect();
+    let on_monday = |t: &Value| t["placements"].as_array().unwrap().iter().filter(|p| lessons_of_her.contains(&p["activity"].as_str().unwrap().to_string()) && p["slot"]["day"] == 0).count();
+    assert!(on_monday(&before) > 0, "the test needs a day she teaches");
+    let mut problem = y["problem"].clone();
+    problem["constraints"].as_array_mut().unwrap().push(json!({ "id": "feb", "weight": "hard", "rule": { "type": "unavailable", "teacher": "bellandi", "day": 0 }, "note": "Da febbraio" }));
+    ok(&a, "year_save", json!({ "id": year, "problem": problem }));
+    let seconds = 10;
+    ok(&a, "generate_start", json!({ "year": year, "count": 1, "seconds": seconds, "keep": true }));
     let st = wait(&a);
     assert_eq!(st["made"], 1, "{st}");
     let drafts = ok(&a, "drafts", json!({ "year": year }));
     let newest = drafts.as_array().unwrap().iter().max_by_key(|x| x["id"].as_i64()).unwrap();
-    let after = ok(&a, "draft", json!({ "id": newest["id"] }))["timetable"].clone();
-    let p = orario_core::demo::secondaria();
-    let free: Vec<&str> = p.activities.iter().filter(|a| a.teachers.iter().any(|t| t == "gentile" || t == "testa")).map(|a| a.id.as_str()).collect();
-    let slot = |t: &Value, a: &str, i: u64| t["placements"].as_array().unwrap().iter().find(|p| p["activity"] == a && p["index"] == i).map(|p| p["slot"].clone());
-    for pl in before["placements"].as_array().unwrap() {
-        let (act, i) = (pl["activity"].as_str().unwrap(), pl["index"].as_u64().unwrap());
-        if !free.contains(&act) {
-            assert_eq!(slot(&after, act, i), Some(pl["slot"].clone()), "{act} {i} moved");
-        }
+    let d = ok(&a, "draft", json!({ "id": newest["id"] }));
+    let after = d["timetable"].clone();
+    let blocking = |r: &Value| r["violations"].as_array().unwrap().iter().filter(|v| v["severity"] == "blocking").count();
+    let start = ok(&a, "year", json!({ "id": year }))["final"]["report"].clone();
+    assert!(d["report"]["score"].as_i64() <= start["score"].as_i64(), "{} > {}", d["report"]["score"], start["score"]);
+    if std::env::var_os("SAT_RUNNER").is_none() {
+        return;
     }
-    // The pins used to keep the rest still are not left in the draft.
+    assert_eq!(on_monday(&after), 0, "{}", d["report"]);
+    assert_eq!(blocking(&d["report"]), 0, "{}", d["report"]);
+    let slot = |t: &Value, a: &Value, i: &Value| t["placements"].as_array().unwrap().iter().find(|p| &p["activity"] == a && &p["index"] == i).map(|p| p["slot"].clone());
+    let moved = before["placements"].as_array().unwrap().iter().filter(|pl| slot(&after, &pl["activity"], &pl["index"]) != Some(pl["slot"].clone())).count();
+    let total = before["placements"].as_array().unwrap().len();
+    eprintln!("moved {moved} of {total}");
+    assert!(moved > 0 && moved < total / 20, "moved {moved} of {total}");
+    // Nothing becomes pinned along the way.
     assert!(after["placements"].as_array().unwrap().iter().all(|p| p["pinned"] == false));
 }
 

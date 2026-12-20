@@ -40,4 +40,4 @@ Comincia la preparazione dell'anno scolastico successivo.
 ## Riferimenti
 - Interfaccia: `src/App.tsx` (finestra «Nuovo anno scolastico», `nextYearName`)
 - Backend: `year_new` con `copyFrom`, `year_rename`, `year_delete` (`crates/campanella-app/src/api.rs`)
-- Manuale: [Anni scolastici](../manuale/06-anni-scolastici.md)
+- Manuale: [Anni scolastici](../manuale/08-anni-scolastici.md)

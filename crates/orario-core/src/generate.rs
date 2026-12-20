@@ -4,10 +4,20 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 
 use crate::eval::{Assignment, Report, assignment_from, evaluate, timetable_from};
-use crate::formulate::{Options, formulate};
+use crate::formulate::{Options, SCALE, formulate};
 use crate::grid::Grid;
 use crate::lin::Engine;
-use crate::model::{Problem, Timetable};
+use crate::model::{Problem, Slot, Timetable, Weight};
+
+/// Mid-year changes: start from this timetable and change as little as possible. Every lesson
+/// can move, but each move costs; CP-SAT starts the search from this timetable, so it only looks
+/// for the changes that are worth it (a rule that is no longer kept, a new lesson).
+pub struct Keep<'a> {
+    pub timetable: &'a Timetable,
+}
+
+/// What moving a kept lesson costs, in solver units: more than two preferences.
+pub const MOVE: i64 = 2 * Weight::Low.penalty() * SCALE;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Draft {
@@ -21,12 +31,12 @@ pub struct Draft {
 /// `count` drafts, each with up to `limit` of solver time. Lessons pinned in `base` stay where
 /// they are; each new draft is pushed away from the earlier ones.
 pub fn generate(problem: &Problem, engine: &dyn Engine, count: usize, limit: Duration, base: Option<&Timetable>) -> Vec<Draft> {
-    generate_with(problem, engine, count, limit, base, &mut |_| true)
+    generate_with(problem, engine, count, limit, base, None, &mut |_| true)
 }
 
 /// As `generate`, calling `progress(drafts done)` before each draft and after the last one: it
 /// returns false to stop (the drafts already made are kept).
-pub fn generate_with(problem: &Problem, engine: &dyn Engine, count: usize, limit: Duration, base: Option<&Timetable>, progress: &mut dyn FnMut(usize) -> bool) -> Vec<Draft> {
+pub fn generate_with(problem: &Problem, engine: &dyn Engine, count: usize, limit: Duration, base: Option<&Timetable>, keep: Option<&Keep>, progress: &mut dyn FnMut(usize) -> bool) -> Vec<Draft> {
     let grid = Grid::new(problem);
     let (pinned, pin_flags): (Vec<_>, Vec<bool>) = match base {
         Some(t) => {
@@ -40,6 +50,12 @@ pub fn generate_with(problem: &Problem, engine: &dyn Engine, count: usize, limit
         }
         None => (vec![None; grid.lessons.len()], vec![false; grid.lessons.len()]),
     };
+    let keep: Vec<Option<(Slot, i64)>> = match keep {
+        Some(k) => assignment_from(&grid, k.timetable).into_iter().map(|s| s.map(|s| (s, MOVE))).collect(),
+        None => Vec::new(),
+    };
+    // Where the lessons were, with the pins on top.
+    let start: Option<Assignment> = (!keep.is_empty()).then(|| keep.iter().zip(&pinned).map(|(k, p)| p.or(k.map(|(s, _)| s))).collect());
     let mut drafts = Vec::new();
     let mut avoid: Vec<Assignment> = Vec::new();
     for i in 0..count {
@@ -48,7 +64,7 @@ pub fn generate_with(problem: &Problem, engine: &dyn Engine, count: usize, limit
         }
         let seed = i as u64 + 1;
         let started = Instant::now();
-        let opt = |strict| Options { pinned: pinned.clone(), avoid: avoid.clone(), seed, strict };
+        let opt = |strict| Options { pinned: pinned.clone(), avoid: avoid.clone(), seed, strict, keep: keep.clone(), hint: start.clone().unwrap_or_default() };
         // All lessons placed first; if that is impossible (or not found in time), allow holes.
         let strict = formulate(&grid, &opt(true));
         let a: Assignment = match engine.solve(&strict.model, limit, seed) {
@@ -57,9 +73,15 @@ pub fn generate_with(problem: &Problem, engine: &dyn Engine, count: usize, limit
                 let relaxed = formulate(&grid, &opt(false));
                 match engine.solve(&relaxed.model, limit, seed) {
                     Some(values) => relaxed.assignment(&grid, &values),
-                    None => pinned.clone(),
+                    None => start.clone().unwrap_or_else(|| pinned.clone()),
                 }
             }
+        };
+        // Changing as little as possible never ends worse than where it started (a weak solver,
+        // too little time): then the draft is the timetable it started from.
+        let a = match &start {
+            Some(s) if evaluate(&grid, s).score < evaluate(&grid, &a).score => s.clone(),
+            _ => a,
         };
         // Stopped during the search: this draft is unfinished, drop it.
         if !progress(i) {

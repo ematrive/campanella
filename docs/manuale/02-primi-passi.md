@@ -8,6 +8,10 @@ All'apertura, se non hai ancora un istituto, Campanella mostra la schermata di b
 
 **Prova con la scuola di esempio** crea un istituto comprensivo inventato: un'infanzia e una primaria a Borgo, una secondaria a Valle, con docenti che si spostano tra i plessi e qualche regola. Campanella chiede dove salvare il file e poi lo apre. È il modo più veloce per vedere come funziona: puoi generare bozze, sceglierne una, stamparla, senza toccare dati veri.
 
+## La demo per i docenti
+
+**Demo per i docenti** crea un istituto inventato di due plessi di scuola secondaria, con l'orario già pronto: serve a presentare l'app a chi la userà. Vedi [Backup e demo](09-backup-e-demo.md).
+
 ## Creare un istituto
 
 1. **Nuovo istituto**: scrivi il nome dell'istituto e premi **Avanti**.
@@ -29,8 +33,8 @@ Al riavvio Campanella riapre l'ultimo istituto usato. Dalla schermata di benvenu
 
 ## Copia di sicurezza
 
-Il file `.campanella` contiene tutto: anni, dati, bozze e orari. Per una copia di sicurezza basta copiarlo (meglio ad app chiusa) su una chiavetta o in una cartella sincronizzata. Per passare il lavoro a un collega, mandagli il file.
+Il file `.campanella` contiene tutto: anni, dati, bozze e orari. Il pulsante **Backup** in alto ne fa una copia in un solo file, da ripristinare con **Ripristina da un backup…**: vedi [Backup e demo](09-backup-e-demo.md).
 
 ## Lingua e aspetto
 
-Da **Impostazioni** (l'ingranaggio in alto a destra) scegli la lingua dell'interfaccia (italiano o inglese) e l'aspetto chiaro o scuro. Lì vedi anche quale motore di calcolo usa Campanella.
+Da **Impostazioni** (l'ingranaggio in alto a destra) scegli la lingua dell'interfaccia (italiano o inglese) e l'aspetto chiaro o scuro. Lì vedi anche quale motore di calcolo usa Campanella e inserisci la chiave di OpenRouter per le [regole scritte a parole](04-regole.md).

@@ -1,5 +1,6 @@
 // What every use-case test shares:
-// - `backend`: campanella-e2e (the app's real backend over HTTP), one per worker;
+// - `backend`: campanella-e2e (the app's real backend over HTTP), one per worker, with a fake
+//   OpenRouter (`ai`) that answers the rules written in plain words;
 // - `page`: the interface with Tauri's `invoke` sent to that backend; file dialogs answered by
 //   the test (`app.answerFile`), confirmations answered yes unless `app.answerNo()`;
 // - `app`: helpers, `T()` for the interface's text in the language of the run (LANG_UI=en);
@@ -7,6 +8,7 @@
 //   docs/manual/img).
 import { test as base, expect, type Page } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
+import { createServer, type Server } from "node:http";
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -46,6 +48,36 @@ async function waitForBackend(port: number, proc: ChildProcess) {
   throw new Error("campanella-e2e non risponde");
 }
 
+/** What the fake OpenRouter received: the key and the request. */
+export interface AiRequest {
+  auth: string;
+  body: { messages: { role: string; content: string }[] };
+}
+
+/** The fake OpenRouter: with the key «chiave-di-prova», a request about Monday becomes «not
+ *  before 10:00 on Monday» (mandatory), and what follows «e» / «and» is not in the catalogue. */
+function fakeOpenRouter(port: number, requests: AiRequest[]): Promise<Server> {
+  const server = createServer((req, res) => {
+    let data = "";
+    req.on("data", (c) => (data += c));
+    req.on("end", () => {
+      const body = JSON.parse(data || "{}");
+      const auth = String(req.headers.authorization ?? "");
+      requests.push({ auth, body });
+      res.setHeader("Content-Type", "application/json");
+      if (auth !== "Bearer chiave-di-prova") {
+        res.statusCode = 401;
+        return res.end(JSON.stringify({ error: { message: "No auth credentials found" } }));
+      }
+      const text: string = body.messages?.[1]?.content ?? "";
+      const rules = /lunedì|monday/i.test(text) ? [{ type: "unavailable", weight: "hard", day: 0, from: null, to: "10:00" }] : [];
+      const unsupported = /uscire presto|leave early/i.test(text) ? (/leave early/i.test(text) ? "leaving early on Tuesday is not a rule of the catalogue" : "uscire presto il martedì non è una regola del catalogo") : "";
+      res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ rules, unsupported }) } }] }));
+    });
+  });
+  return new Promise((ok) => server.listen(port, "127.0.0.1", () => ok(server)));
+}
+
 export interface App {
   /** A fresh folder for this test's files. */
   dir: string;
@@ -57,23 +89,30 @@ export interface App {
   printed(): Promise<{ path: string; html: string }>;
   /** A command sent straight to the backend (to prepare data, or to check it). */
   call<T = unknown>(cmd: string, args?: Record<string, unknown>): Promise<T>;
+  /** Requests received by the fake OpenRouter in this test. */
+  aiRequests(): AiRequest[];
 }
 
-export const test = base.extend<{ app: App; shot: (name: string) => Promise<void> }, { backend: { port: number } }>({
+export const test = base.extend<{ app: App; shot: (name: string) => Promise<void> }, { backend: { port: number; ai: AiRequest[] } }>({
   backend: [
     async ({}, use, info) => {
       const port = 1500 + info.workerIndex;
+      const ai: AiRequest[] = [];
+      const fake = await fakeOpenRouter(1600 + info.workerIndex, ai);
       const exe = process.env.CAMPANELLA_E2E ?? path.join(root, "target", "debug", `campanella-e2e${process.platform === "win32" ? ".exe" : ""}`);
-      const proc = spawn(exe, [String(port)], { stdio: ["ignore", "ignore", "inherit"], env: process.env });
+      const proc = spawn(exe, [String(port)], { stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, OPENROUTER_BASE_URL: `http://127.0.0.1:${1600 + info.workerIndex}` } });
       await waitForBackend(port, proc);
-      await use({ port });
+      await use({ port, ai });
       proc.kill();
+      fake.close();
     },
     { scope: "worker" },
   ],
   page: async ({ page, backend }, use) => {
-    // Every test starts with no institute open.
+    // Every test starts with no institute open and no OpenRouter key.
     await fetch(`http://127.0.0.1:${backend.port}/call`, { method: "POST", body: JSON.stringify({ cmd: "school_close" }) });
+    await fetch(`http://127.0.0.1:${backend.port}/call`, { method: "POST", body: JSON.stringify({ cmd: "ai_key_set", args: { key: null } }) });
+    backend.ai.length = 0;
     await page.addInitScript(
       ({ port, lang }) => {
         try {
@@ -151,6 +190,7 @@ export const test = base.extend<{ app: App; shot: (name: string) => Promise<void
         if (out.err) throw new Error(out.err.it);
         return out.ok;
       },
+      aiRequests: () => backend.ai,
     };
     await use(app);
     rmSync(dir, { recursive: true, force: true });
@@ -175,6 +215,19 @@ export async function openSample(page: Page, app: App, file = "esempio.campanell
   await page.getByRole("button", { name: T("Prova con la scuola di esempio") }).click();
   await expect(page.locator("[data-school-name]")).toHaveText(T("Istituto comprensivo di esempio"));
   await expect(page.getByText(/plessi ·|sites ·/)).toBeVisible();
+}
+
+/** Creates the demo institute (two secondaria sites, drafts and final timetable ready). */
+export async function openDemo(page: Page, app: App, file = "demo.campanella") {
+  await page.goto("/");
+  await app.answerFile(file);
+  await page.getByRole("button", { name: T("Demo per i docenti") }).click();
+  await expect(page.locator("[data-school-name]")).toHaveText(T("Istituto comprensivo di Valfiorita (demo)"));
+}
+
+/** The id of the first school year of the open institute. */
+export async function firstYear(app: App): Promise<number> {
+  return (await app.call<{ years: { id: number }[] }>("school")).years[0].id;
 }
 
 /** Generates drafts from the Drafts tab and waits for the end. */

@@ -37,7 +37,10 @@ Piano del progetto: `docs/piano.md` (decisioni, risultati della prova dei motori
   `pnpm i18n:check`; `cargo build -p campanella-app --bin campanella-e2e && pnpm test:uc` (e
   `pnpm test:uc:en`). Con `SAT_RUNNER=/percorso/sat_runner` i casi d'uso usano CP-SAT, senza Pumpkin:
   devono passare con tutti e due.
-- **Dati veri mai nel repository** (è pubblico): solo la scuola inventata di `sample.rs`.
+- **Dati veri mai nel repository** (è pubblico): solo la scuola inventata di `sample.rs` e la demo
+  di `demo.rs`. Se cambia `demo.rs` (o il formato dei dati) va rifatto il file della demo,
+  `demo/demo-secondaria.campanella-backup`:
+  `SAT_RUNNER=… cargo run --release -p campanella-app --example demo-backup`.
 - **Mac e Windows.** Percorsi solo con `PathBuf`.
 - **Lingua.** Interfaccia, messaggi, manuale e CHANGELOG in italiano e in inglese (i messaggi del
   nucleo sono `Text { it, en }`); commenti nel codice in inglese.

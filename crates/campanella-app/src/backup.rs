@@ -87,8 +87,9 @@ pub fn write(b: &Backup, path: &Path) -> Result<()> {
 }
 
 pub fn read(path: &Path) -> Result<Backup> {
-    let text = std::fs::read_to_string(path).map_err(|e| err!("non riesco a leggere {}: {}", "cannot read {}: {}", path.display(), e))?;
-    parse(&text).map_err(|e| err!("{}: {}", "{}: {}", path.display(), e.it))
+    let bytes = std::fs::read(path).map_err(|e| err!("non riesco a leggere {}: {}", "cannot read {}: {}", path.display(), e))?;
+    let text = String::from_utf8(bytes).map_err(|_| err!("{}: non è un backup di Campanella", "{}: not a Campanella backup", path.display()))?;
+    parse(&text).map_err(|e| crate::error::Error { it: format!("{}: {}", path.display(), e.it), en: format!("{}: {}", path.display(), e.en) })
 }
 
 pub fn parse(text: &str) -> Result<Backup> {

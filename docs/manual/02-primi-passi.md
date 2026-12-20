@@ -8,6 +8,10 @@ When it opens and you have no institute yet, Campanella shows the welcome screen
 
 **Try the sample school** creates an invented comprehensive institute: a nursery and a primary school in Borgo, a lower secondary in Valle, with teachers who move between sites and a few rules. Campanella asks where to save the file and then opens it. It is the quickest way to see how it works: you can generate drafts, choose one, print it, without touching real data.
 
+## The demo for the teachers
+
+**Demo for the teachers** creates a made-up institute with two lower secondary sites and its timetable ready: it is for presenting the app to the people who will use it. See [Backup and demo](09-backup-e-demo.md).
+
 ## Create an institute
 
 1. **New institute**: write the name of the institute and press **Next**.
@@ -29,8 +33,8 @@ At restart Campanella opens the last institute used. From the welcome screen (bu
 
 ## Backup
 
-The `.campanella` file holds everything: years, data, drafts and timetables. For a backup just copy it (better with the app closed) to a USB stick or a synced folder. To hand the work over to a colleague, send them the file.
+The `.campanella` file holds everything: years, data, drafts and timetables. The **Backup** button at the top copies it into one file, to restore with **Restore from a backup…**: see [Backup and demo](09-backup-e-demo.md).
 
 ## Language and appearance
 
-From **Settings** (the gear at the top right) choose the language of the interface (Italian or English) and the light or dark appearance. There you also see which solver Campanella uses.
+From **Settings** (the gear at the top right) choose the language of the interface (Italian or English) and the light or dark appearance. There you also see which solver Campanella uses, and enter the OpenRouter key for [rules in plain words](04-regole.md).

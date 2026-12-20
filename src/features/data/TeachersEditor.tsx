@@ -3,7 +3,7 @@
 import { ask } from "@tauri-apps/plugin-dialog";
 import { ClipboardPaste, Pencil, Plus, Replace, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { t } from "../../i18n";
+import { t, tn } from "../../i18n";
 import { api, type Problem, type Teacher, type Year } from "../../lib/api";
 import { Modal } from "../../lib/Modal";
 import { toast } from "../../lib/toast";
@@ -69,7 +69,7 @@ function PasteDialog({ onAdd, onClose }: { onAdd: (list: { name: string; hours: 
             {t("Annulla")}
           </button>
           <button className="btn btn-primary" disabled={!list.length} onClick={() => onAdd(list)}>
-            {t("Aggiungi {n} docenti", { n: list.length })}
+            {tn(list.length, "Aggiungi 1 docente", "Aggiungi {n} docenti")}
           </button>
         </>
       }

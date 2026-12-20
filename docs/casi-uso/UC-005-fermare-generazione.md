@@ -36,4 +36,4 @@ L'utente ha avviato una generazione troppo lunga, o ha cambiato idea.
 ## Riferimenti
 - Interfaccia: `src/features/drafts/Drafts.tsx`
 - Backend: `generate_cancel` (`crates/campanella-app/src/api.rs`); `CpSat::solve` (`crates/orario-core/src/engines/cpsat.rs`), `Pumpkin` (`engines/pumpkin.rs`)
-- Manuale: [Generare le bozze](../manuale/04-bozze.md)
+- Manuale: [Generare le bozze](../manuale/05-bozze.md)

@@ -17,6 +17,8 @@ pub struct Model {
     pub bounds: Vec<(i64, i64)>,
     pub constraints: Vec<Linear>,
     pub objective: Vec<(i64, Var)>,
+    /// A known solution to start the search from (only CP-SAT uses it).
+    pub hint: Vec<(Var, i64)>,
 }
 
 impl Model {

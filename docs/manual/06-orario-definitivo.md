@@ -8,7 +8,9 @@ When a draft convinces you, press **Choose as final**. In the list the draft get
 
 The warnings of the final timetable are always up to date: if the data change (for example a new rule), the warnings say so at once.
 
-**Remove final** removes the choice; the draft it came from stays among the drafts.
+**Remove final** removes the choice; the draft it came from stays among the drafts. If you choose another draft in place of the final one, the one from before stays in the **History**.
+
+To touch up the timetable by hand, keep its versions or replace a teacher, see [During the year](07-durante-l-anno.md).
 
 ## Look at the timetable
 

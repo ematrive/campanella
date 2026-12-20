@@ -39,8 +39,8 @@ export function FinalPane({ year, school, onChanged, onClear, onDrafts }: { year
     if (!prev) return;
     try {
       await api.finalSave(year.id, prev);
-      setUndo(undo.slice(0, -1));
       await onChanged();
+      setUndo(undo.slice(0, -1));
     } catch (e) {
       toast((e as Error).message, "error");
     }

@@ -81,5 +81,13 @@ pnpm docs:screenshots                                 # le immagini del manuale 
 | [UC-008](UC-008-stampare.md) | Stampare l'orario di una classe, di tutte le classi, di tutti i docenti | Stampa |
 | [UC-009](UC-009-nuovo-anno.md) | Preparare il nuovo anno scolastico copiando il precedente | Anni scolastici |
 | [UC-010](UC-010-lingua-e-guida.md) | Leggere la guida e cambiare lingua | Aiuto |
+| [UC-011](UC-011-inserire-dati.md) | Inserire i dati: plessi, docenti, classi, materie | Dati |
+| [UC-012](UC-012-regole.md) | Le regole dei docenti, con i moduli | Regole |
+| [UC-013](UC-013-regole-a-parole.md) | Le regole scritte a parole, trasformate dall'AI | Regole |
+| [UC-014](UC-014-backup.md) | Fare un backup e ripristinarlo | Istituto |
+| [UC-015](UC-015-demo.md) | La demo per presentare l'app ai docenti | Primi passi |
+| [UC-016](UC-016-modifica-a-mano.md) | Modificare a mano l'orario definitivo | Orario |
+| [UC-017](UC-017-sostituzione.md) | Sostituire un docente durante l'anno, con lo storico delle versioni | Durante l'anno |
+| [UC-018](UC-018-rigenerare-alcuni.md) | Un cambio durante l'anno: nuove bozze che cambiano il meno possibile | Durante l'anno |
 
-Totale: 10 casi d'uso, tutti automatizzati.
+Totale: 18 casi d'uso, tutti automatizzati.

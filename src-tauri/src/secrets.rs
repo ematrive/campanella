@@ -26,10 +26,11 @@ impl Secrets for Keychain {
         if let Some(k) = cache.as_ref() {
             return Ok(k.clone());
         }
-        let stored = match entry()?.get_password() {
-            Ok(k) => Some(k),
-            Err(keyring::Error::NoEntry) => None,
-            Err(e) => return Err(err!("lettura della chiave dal portachiavi: {}", "reading the key from the keychain: {}", e)),
+        // No keychain at all (a Linux without Secret Service): only the variable is left.
+        let stored = match entry().map(|e| e.get_password()) {
+            Ok(Ok(k)) => Some(k),
+            Ok(Err(keyring::Error::NoEntry)) | Err(_) => None,
+            Ok(Err(e)) => return Err(err!("lettura della chiave dal portachiavi: {}", "reading the key from the keychain: {}", e)),
         };
         let k = stored.or_else(|| std::env::var("OPENROUTER_API_KEY").ok()).filter(|k| !k.trim().is_empty());
         *cache = Some(k.clone());

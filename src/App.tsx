@@ -1,7 +1,7 @@
 import { ask } from "@tauri-apps/plugin-dialog";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { Archive, BellRing, BookOpen, CalendarPlus, LogOut, Pencil, Settings as SettingsIcon, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { DataPane } from "./features/data/DataPane";
 import { Drafts } from "./features/drafts/Drafts";
 import { Guide } from "./features/help/Guide";
@@ -69,12 +69,16 @@ export default function App() {
     checkForUpdate();
   }, [opened]);
 
+  // Loads of the year can overlap (end of a generation, a choice, an edit): only the latest counts.
+  const yearLoad = useRef(0);
   const loadYear = useCallback(async () => {
+    const n = ++yearLoad.current;
     if (yearId === null) return setYear(null);
     try {
-      setYear(await api.year(yearId));
+      const y = await api.year(yearId);
+      if (n === yearLoad.current) setYear(y);
     } catch (e) {
-      toast((e as Error).message, "error");
+      if (n === yearLoad.current) toast((e as Error).message, "error");
     }
   }, [yearId]);
   useEffect(() => {

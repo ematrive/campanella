@@ -14,7 +14,7 @@ L'idea è semplice: tu dici **chi insegna cosa, in quali classi e per quante ore
 
 ## Cosa c'è in questa versione
 
-Questa è una prima versione. Puoi provare tutto il percorso con la **scuola di esempio**: vedere i dati, generare le bozze, confrontarle, scegliere il definitivo e stamparlo. L'inserimento e la modifica dei dati dall'app (docenti, classi, materie, regole, anche scritte a parole) arriveranno con le prossime versioni, insieme alla modifica a mano dell'orario.
+Il percorso completo: inserire i dati (plessi, docenti, classi, materie), scrivere le regole dei docenti (con il modulo o a parole), generare le bozze, confrontarle, scegliere il definitivo, ritoccarlo a mano, stamparlo; durante l'anno, sostituire un docente e conservare le versioni dell'orario. Il **Backup** salva tutto in un file. Per provare senza dati veri ci sono la **scuola di esempio** e la **demo per i docenti**.
 
 ## Questa guida
 

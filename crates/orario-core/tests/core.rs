@@ -166,7 +166,7 @@ fn cpsat_stops_when_cancelled() {
     let started = std::time::Instant::now();
     let p = orario_core::sample::comprensivo();
     let cancelled = e.cancel.clone();
-    let drafts = orario_core::generate::generate_with(&p, &e, 3, Duration::from_secs(60), None, &mut |_| !cancelled.load(Ordering::Relaxed));
+    let drafts = orario_core::generate::generate_with(&p, &e, 3, Duration::from_secs(60), None, None, &mut |_| !cancelled.load(Ordering::Relaxed));
     assert!(drafts.is_empty());
     assert!(started.elapsed() < Duration::from_secs(10), "{:?}", started.elapsed());
 }

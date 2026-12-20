@@ -87,6 +87,24 @@ Problemi noti del nucleo, da sistemare prima dell'interfaccia di modifica:
 6. AI: regole in linguaggio naturale → vincoli (anonimizzati, confermati); spiegazione degli avvisi.
 7. Cambi in corso d'anno: supplenze, nuove versioni dell'orario con meno spostamenti possibile.
 
+Stato al 20/12/2026 (casi d'uso UC-011…UC-018):
+
+- Fasi 1–2 fatte: inserimento e modifica di plessi (campanella con «Compila»), docenti (anche
+  incollando un elenco da un foglio di calcolo), classi (copia delle materie da un'altra classe),
+  materie, spazi, tempi di viaggio; regole con i moduli. Non c'è ancora un import CSV vero.
+- Fase 4 in gran parte: modifica a mano a clic (non trascinando) con le caselle colorate dal
+  backend, scambi, lezioni fissate, annulla. Manca la vista per plesso.
+- Fase 5: storico delle versioni del definitivo (vedere, stampare, ripristinare). Gli anni passati
+  restano modificabili.
+- Fase 6: regole a parole con OpenRouter (nomi tolti prima dell'invio, conferma, chiave nel
+  portachiavi). Manca la spiegazione degli avvisi.
+- Fase 7: sostituzione di un docente con versione automatica; nuove bozze che partono dal
+  definitivo e cambiano il meno possibile (ogni spostamento costa, CP-SAT parte dal definitivo con
+  `solution_hint`; con Pumpkin la bozza resta quella di partenza se non trova di meglio).
+- In più: backup e ripristino in un file `.campanella-backup`; demo per i docenti (due plessi di
+  secondaria, `crates/orario-core/src/demo.rs`, file pronto in `demo/`, rigenerato da
+  `examples/demo-backup.rs`).
+
 ## Dati
 
 Un file SQLite per istituto, in una cartella scelta dall'utente (facile da copiare e salvare).

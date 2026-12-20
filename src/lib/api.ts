@@ -237,7 +237,7 @@ export const api = {
   aiStatus: () => call<{ configured: boolean; model: string }>("ai_status"),
   aiKeySet: (key: string | null) => call<null>("ai_key_set", { key }),
   aiRules: (year: number, teacher: string, text: string) => call<{ rules: RuleProposal[]; unsupported: string; sent: string }>("ai_rules", { year, teacher, text }),
-  generateStart: (year: number, count: number, seconds: number, free: string[] | null = null) => call<null>("generate_start", { year, count, seconds, free }),
+  generateStart: (year: number, count: number, seconds: number, keep = false) => call<null>("generate_start", { year, count, seconds, keep }),
   generateStatus: () => call<Job>("generate_status"),
   generateCancel: () => call<null>("generate_cancel"),
   drafts: (year: number) => call<DraftRow[]>("drafts", { year }),

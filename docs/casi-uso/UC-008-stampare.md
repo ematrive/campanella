@@ -37,4 +37,4 @@ Bisogna appendere, consegnare o pubblicare l'orario.
 ## Riferimenti
 - Interfaccia: `src/features/timetable/print.tsx`, `TimetablePane.tsx`
 - Backend: `print` (`crates/campanella-app/src/api.rs`); apertura nel browser in `src-tauri/src/lib.rs`
-- Manuale: [L'orario definitivo](../manuale/05-orario-definitivo.md)
+- Manuale: [L'orario definitivo](../manuale/06-orario-definitivo.md)

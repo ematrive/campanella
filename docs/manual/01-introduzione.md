@@ -14,7 +14,7 @@ The idea is simple: you say **who teaches what, in which classes and for how man
 
 ## What this version does
 
-This is a first version. You can try the whole path with the **sample school**: look at the data, generate drafts, compare them, choose the final one and print it. Entering and changing data in the app (teachers, classes, subjects, rules, also written in plain words) will come with the next versions, together with editing the timetable by hand.
+The whole path: enter the data (sites, teachers, classes, subjects), write the teachers' rules (with the form or in plain words), generate drafts, compare them, choose the final one, touch it up by hand, print it; during the year, replace a teacher and keep the versions of the timetable. **Backup** saves everything in one file. To try without real data there are the **sample school** and the **demo for the teachers**.
 
 ## This guide
 
