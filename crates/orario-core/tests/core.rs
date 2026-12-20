@@ -19,7 +19,7 @@ fn tiny() -> Problem {
         sites: vec![site("a"), site("b")],
         travel: vec![Travel { from: "a".into(), to: "b".into(), minutes: 20 }],
         default_travel_minutes: 20,
-        teachers: vec![Teacher { id: "t1".into(), name: "T1".into() }, Teacher { id: "t2".into(), name: "T2".into() }],
+        teachers: vec![Teacher { id: "t1".into(), name: "T1".into(), ..Default::default() }, Teacher { id: "t2".into(), name: "T2".into(), ..Default::default() }],
         classes: vec![Class { id: "c1".into(), name: "1A".into(), site: "a".into(), open: vec![] }, Class { id: "c2".into(), name: "1B".into(), site: "b".into(), open: vec![] }],
         resources: vec![],
         activities: vec![act("x", "t1", "c1", 3), act("y", "t2", "c1", 3), act("z", "t1", "c2", 3), act("w", "t2", "c2", 3)],
@@ -213,7 +213,7 @@ fn sites_with_different_bells() {
         sites: vec![site("a", morning), site("b", afternoon)],
         travel: vec![],
         default_travel_minutes: 30,
-        teachers: vec![Teacher { id: "t".into(), name: "T".into() }],
+        teachers: vec![Teacher { id: "t".into(), name: "T".into(), ..Default::default() }],
         classes: vec![Class { id: "ca".into(), name: "A".into(), site: "a".into(), open: vec![] }, Class { id: "cb".into(), name: "B".into(), site: "b".into(), open: vec![] }],
         resources: vec![],
         activities: vec![act("x", "ca", 4), act("y", "cb", 2)],
@@ -224,4 +224,27 @@ fn sites_with_different_bells() {
     assert_eq!(g.axis[0][&(1, 0, 0)], 3);
     let d = &generate(&p, &Pumpkin::default(), 1, Duration::from_secs(10), None)[0];
     assert_eq!(d.report.score, 0, "{:?}", d.report.violations.iter().map(|v| &v.text.it).collect::<Vec<_>>());
+}
+
+/// The demo school: no data error, only the warning on the potenziamento teacher's hours.
+#[test]
+fn demo_school_is_consistent() {
+    let p = orario_core::demo::secondaria();
+    let g = Grid::new(&p);
+    let issues: Vec<_> = g.issues.iter().map(|i| (i.blocking, i.text.it.as_str())).collect();
+    assert_eq!(issues, vec![(false, "Davide Greco: 8 ore assegnate su 18 di servizio")]);
+    assert_eq!(p.teachers.len(), 27);
+    assert_eq!(p.classes.len(), 12);
+}
+
+/// The demo with CP-SAT: nothing blocking, and the wish that cannot be met shows up.
+#[test]
+#[ignore]
+fn cpsat_solves_the_demo_school() {
+    let workers = std::thread::available_parallelism().map_or(4, |n| n.get() as u32);
+    let p = orario_core::demo::secondaria();
+    let d = &generate(&p, &cpsat(workers), 1, Duration::from_secs(60), None)[0];
+    let texts: Vec<_> = d.report.violations.iter().map(|v| (v.severity, v.text.it.clone())).collect();
+    assert_eq!(d.report.count(Severity::Blocking), 0, "{texts:?}");
+    assert!(texts.iter().any(|(_, t)| t.starts_with("Sara Lombardi")), "{texts:?}");
 }

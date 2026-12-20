@@ -165,6 +165,19 @@ impl<'a> Grid<'a> {
             }
         }
 
+        // Hours of service that do not match the hours assigned (a warning, not an error: a
+        // teacher may complete elsewhere or have hours "a disposizione").
+        for (ti, t) in p.teachers.iter().enumerate() {
+            let Some(want) = t.hours else { continue };
+            let got: usize = teacher_lessons[ti].iter().map(|&l| lessons[l].len as usize).sum();
+            if got != want as usize {
+                issues.push(DataIssue {
+                    blocking: false,
+                    text: Text::new(format!("{}: {got} ore assegnate su {want} di servizio", t.name), format!("{}: {got} periods assigned of {want} of service", t.name)),
+                });
+            }
+        }
+
         let axis = (0..p.teachers.len()).map(|t| teacher_axis(p, &lessons, &teacher_lessons[t], &teacher_sites[t])).collect();
 
         Grid { p, lessons, site_ix, teacher_ix, class_ix, resource_ix, activity_ix, act_teachers, act_classes, act_resource, class_open, class_site, teacher_lessons, teacher_sites, max_periods, axis, issues }

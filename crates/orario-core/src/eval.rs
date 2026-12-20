@@ -340,12 +340,12 @@ pub fn evaluate(grid: &Grid, a: &Assignment) -> Report {
                 let amount = unavailable_overlap(grid, a, t, *day, *from, *to);
                 let (f, e) = (from.map(hhmm).unwrap_or_default(), to.map(hhmm).unwrap_or_default());
                 let window_it = if from.is_some() || to.is_some() { format!(" {f}–{e}") } else { String::new() };
-                push(Some(*day), amount, Text::new(format!("{n}: lezioni {}{window_it}, quando non è disponibile ({amount} ore)", DAY_IT[*day as usize]), format!("{n}: lessons on {}{window_it}, when unavailable ({amount} periods)", DAY_EN[*day as usize])));
+                push(Some(*day), amount, Text::new(format!("{n}: lezioni {}{window_it}, quando non è disponibile ({})", DAY_IT[*day as usize], plural(amount, "ora", "ore")), format!("{n}: lessons on {}{window_it}, when unavailable ({})", DAY_EN[*day as usize], plural(amount, "period", "periods"))));
             }
             Rule::FreeDays { count, days: allowed, .. } => {
                 let free = grid.teacher_open_days(t).into_iter().filter(|&d| (allowed.is_empty() || allowed.contains(&(d as u8))) && !week[d].works()).count() as u32;
                 let missing = (*count as u32).saturating_sub(free);
-                push(None, missing, Text::new(format!("{n}: {free} giorni liberi invece di {count}"), format!("{n}: {free} free days instead of {count}")));
+                push(None, missing, Text::new(format!("{n}: {} invece di {count}", plural(free, "giorno libero", "giorni liberi")), format!("{n}: {} instead of {count}", plural(free, "free day", "free days"))));
             }
             Rule::MaxDailyPeriods { max, .. } => {
                 for (d, day) in week.iter().enumerate() {
@@ -356,12 +356,12 @@ pub fn evaluate(grid: &Grid, a: &Assignment) -> Report {
             Rule::MinDailyPeriods { min, .. } => {
                 for (d, day) in week.iter().enumerate() {
                     let under = if day.works() { (*min as u32).saturating_sub(day.periods()) } else { 0 };
-                    push(Some(d as u8), under, Text::new(format!("{n}: solo {} ore {} (almeno {min})", day.periods(), DAY_IT[d]), format!("{n}: only {} periods on {} (at least {min})", day.periods(), DAY_EN[d])));
+                    push(Some(d as u8), under, Text::new(format!("{n}: solo {} {} (almeno {min})", plural(day.periods(), "ora", "ore"), DAY_IT[d]), format!("{n}: only {} periods on {} (at least {min})", day.periods(), DAY_EN[d])));
                 }
             }
             Rule::MaxWeeklyGaps { max, .. } => {
                 let gaps: u32 = week.iter().map(|d| d.gaps()).sum();
-                push(None, gaps.saturating_sub(*max as u32), Text::new(format!("{n}: {gaps} ore buche nella settimana (massimo {max})"), format!("{n}: {gaps} idle periods in the week (at most {max})")));
+                push(None, gaps.saturating_sub(*max as u32), Text::new(format!("{n}: {} nella settimana (massimo {max})", plural(gaps, "ora buca", "ore buche")), format!("{n}: {} in the week (at most {max})", plural(gaps, "idle period", "idle periods"))));
             }
             Rule::MaxConsecutive { max, .. } => {
                 for (d, day) in week.iter().enumerate() {
@@ -372,7 +372,7 @@ pub fn evaluate(grid: &Grid, a: &Assignment) -> Report {
             Rule::MaxSiteChanges { max, .. } => {
                 for (d, day) in week.iter().enumerate() {
                     let ch = day.site_changes();
-                    push(Some(d as u8), ch.saturating_sub(*max as u32), Text::new(format!("{n}: {ch} cambi di plesso {} (massimo {max})", DAY_IT[d]), format!("{n}: {ch} site changes on {} (at most {max})", DAY_EN[d])));
+                    push(Some(d as u8), ch.saturating_sub(*max as u32), Text::new(format!("{n}: {} di plesso {} (massimo {max})", plural(ch, "cambio", "cambi"), DAY_IT[d]), format!("{n}: {} on {} (at most {max})", plural(ch, "site change", "site changes"), DAY_EN[d])));
                 }
             }
         }
@@ -426,4 +426,10 @@ pub fn consecutive_excess(busy: &[bool], max: u32) -> u32 {
         return 0;
     }
     busy.windows(w).filter(|x| x.iter().all(|&b| b)).count() as u32
+}
+
+/// "1 ora", "3 ore".
+fn plural(n: impl Into<u64>, one: &str, many: &str) -> String {
+    let n = n.into();
+    format!("{n} {}", if n == 1 { one } else { many })
 }

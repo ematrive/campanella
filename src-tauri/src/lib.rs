@@ -1,6 +1,9 @@
 //! The desktop app: a window over `campanella_app::api::App` (one `call` command for all of
 //! them), plus what only the desktop does (opening the printed page, updates).
+mod secrets;
+
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use campanella_app::api::{App, Config};
 use campanella_app::error::Error;
@@ -35,7 +38,9 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
             let work_dir = app.path().app_cache_dir().unwrap_or_else(|_| std::env::temp_dir()).join("solver");
-            let state = App::new(Config { sat_runner: sat_runner(), work_dir, version: app.package_info().version.to_string() });
+            let mut config = Config::new(sat_runner(), work_dir, &app.package_info().version.to_string());
+            config.secrets = Arc::new(secrets::Keychain::default());
+            let state = App::new(config);
             // Start-up check (CI, under Xvfb): the app starts, finds sat_runner and it works.
             if std::env::var_os("CAMPANELLA_SMOKE").is_some() {
                 let r = state.call("engine_check", &Value::Null).unwrap_or_default();

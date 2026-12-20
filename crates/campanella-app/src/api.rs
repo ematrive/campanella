@@ -6,9 +6,11 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use orario_core::describe;
+use orario_core::demo;
 use orario_core::engines::cpsat::CpSat;
 use orario_core::engines::pumpkin::Pumpkin;
 use orario_core::eval::{Report, Severity, assignment_from, evaluate};
+use orario_core::model::{ActivityKind, Placement, Slot, Teacher};
 use orario_core::generate::generate_with;
 use orario_core::grid::Grid;
 use orario_core::lin::Engine;
@@ -17,16 +19,29 @@ use orario_core::sample;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+use crate::ai::{self, Secrets};
+use crate::backup;
 use crate::err;
 use crate::error::Result;
 use crate::store::Store;
 
-/// Where the solver is. Without `sat_runner` the drafts come from Pumpkin (slower, worse).
-#[derive(Debug, Clone)]
+/// Where the solver is (without `sat_runner` the drafts come from Pumpkin: slower, worse), and
+/// where the OpenRouter key is kept.
+#[derive(Clone)]
 pub struct Config {
     pub sat_runner: Option<PathBuf>,
     pub work_dir: PathBuf,
     pub version: String,
+    pub secrets: Arc<dyn Secrets>,
+    /// OpenRouter's API (a local server in the use-case tests).
+    pub ai_url: String,
+}
+
+impl Config {
+    /// The key in memory only (tests); the app passes the keychain.
+    pub fn new(sat_runner: Option<PathBuf>, work_dir: PathBuf, version: &str) -> Config {
+        Config { sat_runner, work_dir, version: version.into(), secrets: Arc::new(ai::MemorySecrets::default()), ai_url: ai::DEFAULT_URL.into() }
+    }
 }
 
 /// The generation running in the background (one at a time).
@@ -119,13 +134,20 @@ impl App {
                 self.busy()?;
                 let path: PathBuf = arg(args, "path")?;
                 let name: String = arg(args, "name")?;
-                let with_sample: bool = arg::<Option<bool>>(args, "sample")?.unwrap_or(false);
+                // `sample`: true or "comprensivo" (three levels), "demo" (two secondaria sites).
+                let kind = match args.get("sample") {
+                    Some(Value::Bool(true)) => "comprensivo",
+                    Some(Value::String(k)) => k.as_str(),
+                    _ => "",
+                };
                 if name.trim().is_empty() {
                     return Err(err!("manca il nome dell'istituto", "the institute needs a name"));
                 }
                 let s = Store::create(&path, &name)?;
-                if with_sample {
-                    s.add_year(sample::YEAR, &sample::comprensivo())?;
+                match kind {
+                    "comprensivo" => drop(s.add_year(sample::YEAR, &sample::comprensivo())?),
+                    "demo" => drop(s.add_year(demo::YEAR, &demo::secondaria())?),
+                    _ => {}
                 }
                 *self.school.lock().unwrap() = Some(s);
                 self.school_summary()
@@ -243,6 +265,13 @@ impl App {
                 let id: i64 = arg(args, "id")?;
                 self.with(|s| {
                     let d = s.draft(id)?;
+                    let (_, problem, fin, fin_draft) = s.year(d.year)?;
+                    // The final timetable it replaces stays in the history.
+                    if let Some(fin) = fin
+                        && fin_draft != Some(d.id)
+                    {
+                        s.add_version(d.year, "Orario definitivo sostituito da una nuova bozza", &problem, &fin, None)?;
+                    }
                     s.set_final(d.year, Some(&d.timetable), Some(d.id))
                 })?;
                 self.school_summary()
@@ -251,6 +280,197 @@ impl App {
                 let year: i64 = arg(args, "year")?;
                 self.with(|s| s.set_final(year, None, None))?;
                 self.school_summary()
+            }
+
+
+            // ---------- backup ----------
+            "backup_export" => {
+                let path: PathBuf = arg(args, "path")?;
+                let b = self.with(|s| backup::export(s, &self.config.version))?;
+                backup::write(&b, &path)?;
+                Ok(json!(path))
+            }
+            // What a backup holds, to confirm before restoring it.
+            "backup_read" => {
+                let path: PathBuf = arg(args, "path")?;
+                let b = backup::read(&path)?;
+                let years: Vec<Value> = b.years.iter().map(|y| json!({ "name": y.name, "drafts": y.drafts.len(), "hasFinal": y.fin.is_some(), "versions": y.versions.len() })).collect();
+                Ok(json!({ "name": b.name, "created": b.created, "app": b.app, "years": years }))
+            }
+            "backup_restore" => {
+                self.busy()?;
+                let from: PathBuf = arg(args, "backup")?;
+                let to: PathBuf = arg(args, "path")?;
+                let b = backup::read(&from)?;
+                {
+                    // The open institute may be the file being replaced.
+                    let mut guard = self.school.lock().unwrap();
+                    if guard.as_ref().is_some_and(|s| same_file(&s.path, &to)) {
+                        *guard = None;
+                    }
+                }
+                let s = backup::restore(&b, &to)?;
+                *self.school.lock().unwrap() = Some(s);
+                self.school_summary()
+            }
+
+            // ---------- the final timetable by hand ----------
+            // Warnings of a timetable being edited (not saved).
+            "evaluate" => {
+                let year: i64 = arg(args, "year")?;
+                let t: Timetable = arg(args, "timetable")?;
+                let problem = self.with(|s| Ok(s.year(year)?.1))?;
+                let r = report_of(&problem, &t);
+                Ok(json!({ "report": r, "counts": counts(&r) }))
+            }
+            // Where one lesson can go, and what the timetable would look like there.
+            "moves" => {
+                let year: i64 = arg(args, "year")?;
+                let t: Timetable = arg(args, "timetable")?;
+                let (activity, index): (String, u8) = (arg(args, "activity")?, arg(args, "index")?);
+                let problem = self.with(|s| Ok(s.year(year)?.1))?;
+                moves(&problem, &t, &activity, index)
+            }
+            "final_save" => {
+                self.busy()?;
+                let year: i64 = arg(args, "year")?;
+                let t: Timetable = arg(args, "timetable")?;
+                self.with(|s| {
+                    let draft = s.year(year)?.3;
+                    s.set_final(year, Some(&t), draft)
+                })?;
+                Ok(Value::Null)
+            }
+
+            // ---------- versions of the final timetable ----------
+            "versions" => {
+                let year: i64 = arg(args, "year")?;
+                self.with(|s| {
+                    Ok(Value::Array(
+                        s.versions(year)?
+                            .into_iter()
+                            .map(|v| {
+                                let r = report_of(&v.problem, &v.timetable);
+                                json!({ "id": v.id, "created": v.created, "note": v.note, "counts": counts(&r) })
+                            })
+                            .collect(),
+                    ))
+                })
+            }
+            "version" => {
+                let id: i64 = arg(args, "id")?;
+                self.with(|s| {
+                    let v = s.version(id)?;
+                    let r = report_of(&v.problem, &v.timetable);
+                    Ok(json!({ "id": v.id, "year": v.year, "created": v.created, "note": v.note, "problem": v.problem, "timetable": v.timetable, "report": r, "counts": counts(&r) }))
+                })
+            }
+            "version_save" => {
+                let year: i64 = arg(args, "year")?;
+                let note: String = arg(args, "note")?;
+                self.with(|s| {
+                    let (_, problem, fin, _) = s.year(year)?;
+                    let fin = fin.ok_or_else(|| err!("non c'è un orario definitivo da conservare", "there is no final timetable to keep"))?;
+                    s.add_version(year, &note, &problem, &fin, None)
+                })?;
+                self.school_summary()
+            }
+            "version_delete" => {
+                let id: i64 = arg(args, "id")?;
+                self.with(|s| s.delete_version(id))?;
+                self.school_summary()
+            }
+            // An earlier version becomes the final timetable again (data included); the current
+            // one is kept as a version first.
+            "version_restore" => {
+                self.busy()?;
+                let id: i64 = arg(args, "id")?;
+                self.with(|s| {
+                    let v = s.version(id)?;
+                    let (_, problem, fin, _) = s.year(v.year)?;
+                    if let Some(fin) = fin {
+                        s.add_version(v.year, &format!("Prima di tornare alla versione del {}", v.created), &problem, &fin, None)?;
+                    }
+                    s.save_problem(v.year, &v.problem)?;
+                    s.set_final(v.year, Some(&v.timetable), None)
+                })?;
+                self.school_summary()
+            }
+            // A teacher replaced by another from a date (leave, transfer): same lessons, same
+            // timetable. The timetable before the change stays as a version.
+            "substitute" => {
+                self.busy()?;
+                let year: i64 = arg(args, "year")?;
+                let old: String = arg(args, "teacher")?;
+                let name: String = arg(args, "name")?;
+                let from: String = arg(args, "from")?;
+                let keep_rules: bool = arg::<Option<bool>>(args, "keepRules")?.unwrap_or(false);
+                let name = name.trim().to_string();
+                if name.is_empty() {
+                    return Err(err!("manca il nome di chi sostituisce", "the substitute needs a name"));
+                }
+                let id = self.with(|s| {
+                    let (_, mut problem, fin, _) = s.year(year)?;
+                    let before = problem.teachers.iter().find(|t| t.id == old).cloned().ok_or_else(|| err!("docente non trovato", "teacher not found"))?;
+                    if let Some(fin) = &fin {
+                        let note = format!("Prima della sostituzione di {} con {name} (dal {from})", before.name);
+                        s.add_version(year, &note, &problem, fin, None)?;
+                    }
+                    let id = new_id(&name, problem.teachers.iter().map(|t| t.id.as_str()));
+                    let note = format!("Sostituisce {} dal {from}", before.name);
+                    let at = problem.teachers.iter().position(|t| t.id == old).unwrap();
+                    problem.teachers[at] = Teacher { id: id.clone(), name: name.clone(), hours: before.hours, note };
+                    for a in &mut problem.activities {
+                        for t in &mut a.teachers {
+                            if *t == old {
+                                *t = id.clone();
+                            }
+                        }
+                    }
+                    if keep_rules {
+                        for c in &mut problem.constraints {
+                            if *c.rule.teacher() == old {
+                                *c.rule.teacher_mut() = id.clone();
+                            }
+                        }
+                    } else {
+                        problem.constraints.retain(|c| *c.rule.teacher() != old);
+                    }
+                    s.save_problem(year, &problem)?;
+                    Ok(id)
+                })?;
+                Ok(json!({ "teacher": id, "school": self.school_summary()? }))
+            }
+
+            // ---------- AI ----------
+            "ai_status" => {
+                let key = self.config.secrets.get()?;
+                Ok(json!({ "configured": key.is_some_and(|k| !k.trim().is_empty()), "model": ai::MODEL }))
+            }
+            "ai_key_set" => {
+                let key: Option<String> = arg(args, "key")?;
+                let key = key.map(|k| k.trim().to_string()).filter(|k| !k.is_empty());
+                self.config.secrets.set(key.as_deref())?;
+                Ok(Value::Null)
+            }
+            // A wish in plain words → proposed rules for one teacher (nothing is saved).
+            "ai_rules" => {
+                let year: i64 = arg(args, "year")?;
+                let teacher: String = arg(args, "teacher")?;
+                let text: String = arg(args, "text")?;
+                if text.trim().is_empty() {
+                    return Err(err!("scrivi la richiesta del docente", "write the teacher's request"));
+                }
+                let key = self.config.secrets.get()?.filter(|k| !k.trim().is_empty()).ok_or_else(|| err!("manca la chiave di OpenRouter: inseriscila nelle Impostazioni", "the OpenRouter key is missing: enter it in Settings"))?;
+                let problem = self.with(|s| Ok(s.year(year)?.1))?;
+                if !problem.teachers.iter().any(|t| t.id == teacher) {
+                    return Err(err!("docente non trovato", "teacher not found"));
+                }
+                let sent = ai::anonymize(&text, &problem, &teacher);
+                let answer = ai::ask(&self.config.ai_url, &key, &ai::body(&problem, &teacher, &sent, ai::MODEL))?;
+                let mut out = ai::propose(&problem, &teacher, &text, &ai::answer_json(&answer)?)?;
+                out["sent"] = json!(sent);
+                Ok(out)
             }
 
             // ---------- printing ----------
@@ -276,6 +496,9 @@ impl App {
         let year: i64 = arg(args, "year")?;
         let count: usize = arg::<Option<usize>>(args, "count")?.unwrap_or(3).clamp(1, 10);
         let seconds: u64 = arg::<Option<u64>>(args, "seconds")?.unwrap_or(30).clamp(1, 600);
+        // Mid-year: the final timetable stays as it is except the lessons of these teachers (and
+        // lessons that are not in it yet).
+        let free: Option<Vec<String>> = arg(args, "free")?;
         let (problem, base) = self.with(|s| {
             let (_, p, fin, _) = s.year(year)?;
             Ok((p, fin))
@@ -313,12 +536,31 @@ impl App {
             } else {
                 Box::new(Pumpkin { cancel: cancel.clone() })
             };
-            // Pinned lessons of the final timetable stay where they are.
-            let base = base.filter(|t| t.placements.iter().any(|p| p.pinned));
-            let drafts = generate_with(&problem, engine.as_ref(), count, Duration::from_secs(seconds), base.as_ref(), &mut |done| {
+            // Pinned lessons of the final timetable stay where they are; with `free`, all of them
+            // but those of the teachers to move.
+            let pinned_before: Vec<(String, u8)> = base.iter().flat_map(|t| t.placements.iter()).filter(|p| p.pinned).map(|p| (p.activity.clone(), p.index)).collect();
+            let base = match (base, &free) {
+                (Some(mut t), Some(free)) => {
+                    for p in &mut t.placements {
+                        let moves = problem.activities.iter().find(|a| a.id == p.activity).is_none_or(|a| a.teachers.iter().any(|x| free.contains(x)));
+                        p.pinned = p.pinned || (!moves && p.slot.is_some());
+                    }
+                    Some(t)
+                }
+                (base, _) => base.filter(|t| t.placements.iter().any(|p| p.pinned)),
+            };
+            let mut drafts = generate_with(&problem, engine.as_ref(), count, Duration::from_secs(seconds), base.as_ref(), &mut |done| {
                 job.lock().unwrap().done = done;
                 !cancel.load(Ordering::Relaxed)
             });
+            // Kept only for this generation: the drafts carry the pins the user set, no more.
+            if free.is_some() {
+                for d in &mut drafts {
+                    for p in &mut d.timetable.placements {
+                        p.pinned = pinned_before.contains(&(p.activity.clone(), p.index));
+                    }
+                }
+            }
             let saved = (|| -> Result<usize> {
                 let guard = school.lock().unwrap();
                 let s = guard.as_ref().ok_or_else(|| err!("l'istituto è stato chiuso durante la generazione", "the institute was closed during the generation"))?;
@@ -338,4 +580,68 @@ impl App {
         });
         Ok(Value::Null)
     }
+}
+
+fn same_file(a: &std::path::Path, b: &std::path::Path) -> bool {
+    match (a.canonicalize(), b.canonicalize()) {
+        (Ok(x), Ok(y)) => x == y,
+        _ => a == b,
+    }
+}
+
+/// An id from a name, not among `taken`: "Anna Bellandi" → "anna-bellandi" (or "-2", "-3"…).
+pub fn new_id<'a>(name: &str, taken: impl Iterator<Item = &'a str>) -> String {
+    let taken: Vec<&str> = taken.collect();
+    let base: String = name.to_lowercase().chars().map(|c| if c.is_alphanumeric() { c } else { '-' }).collect::<String>().split('-').filter(|w| !w.is_empty()).collect::<Vec<_>>().join("-");
+    let base = if base.is_empty() { "x".to_string() } else { base };
+    (1..).map(|n| if n == 1 { base.clone() } else { format!("{base}-{n}") }).find(|id| !taken.contains(&id.as_str())).unwrap()
+}
+
+/// Every start a lesson can be moved to, with the warnings of the timetable after the move. A
+/// main lesson of the same class, as long, already there swaps place with it.
+fn moves(problem: &Problem, t: &Timetable, activity: &str, index: u8) -> Result<Value> {
+    let grid = Grid::new(problem);
+    let li = grid.activity_ix.get(activity).and_then(|&ai| grid.lessons.iter().position(|l| l.activity == ai && l.index == index)).ok_or_else(|| err!("lezione non trovata", "lesson not found"))?;
+    let base = assignment_from(&grid, t);
+    let lesson = &grid.lessons[li];
+    let main = |l: usize| problem.activities[grid.lessons[l].activity].kind == ActivityKind::Main;
+    let shares = |l: usize| grid.act_classes[grid.lessons[l].activity].iter().any(|c| grid.act_classes[lesson.activity].contains(c));
+    let mut out = Vec::new();
+    for &s in &lesson.starts {
+        if base[li] == Some(s) {
+            continue;
+        }
+        let mut a = base.clone();
+        a[li] = Some(s);
+        let mut swap = None;
+        if let Some(cur) = base[li]
+            && main(li)
+            && let Some(lj) = (0..grid.lessons.len()).find(|&lj| lj != li && base[lj] == Some(s) && grid.lessons[lj].len == lesson.len && main(lj) && shares(lj) && grid.lessons[lj].starts.contains(&cur))
+        {
+            a[lj] = Some(cur);
+            let other = &grid.lessons[lj];
+            swap = Some(json!({ "activity": problem.activities[other.activity].id, "index": other.index }));
+        }
+        let r = evaluate(&grid, &a);
+        out.push(json!({ "slot": s, "swap": swap, "counts": counts(&r) }));
+    }
+    Ok(Value::Array(out))
+}
+
+/// The timetable with one lesson moved (and pinned), and the one it swaps with.
+pub fn apply_move(t: &Timetable, activity: &str, index: u8, slot: Slot, swap: Option<(&str, u8)>) -> Timetable {
+    let mut t = t.clone();
+    let old = t.placements.iter().find(|p| p.activity == activity && p.index == index).and_then(|p| p.slot);
+    let mut set = |a: &str, i: u8, s: Option<Slot>| match t.placements.iter_mut().find(|p| p.activity == a && p.index == i) {
+        Some(p) => {
+            p.slot = s;
+            p.pinned = true;
+        }
+        None => t.placements.push(Placement { activity: a.into(), index: i, slot: s, pinned: true }),
+    };
+    set(activity, index, Some(slot));
+    if let Some((a, i)) = swap {
+        set(a, i, old);
+    }
+    t
 }

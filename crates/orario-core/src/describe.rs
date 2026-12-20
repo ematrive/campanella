@@ -34,15 +34,29 @@ pub fn rule(p: &Problem, c: &Constraint) -> Text {
         }
         Rule::FreeDays { count, days: d, .. } => {
             let (n_it, n_en) = if *count == 1 { ("un giorno libero".to_string(), "one day off".to_string()) } else { (format!("{count} giorni liberi"), format!("{count} days off")) };
-            if d.is_empty() { (n_it, n_en) } else { (format!("{n_it} tra {}", days(d, &DAY_IT, "e")), format!("{n_en} among {}", days(d, &DAY_EN, "and"))) }
+            if *count == 1 && d.len() == 1 {
+                let i = d[0] as usize;
+                (format!("il {} libero", DAY_IT.get(i).copied().unwrap_or("?")), format!("{} off", DAY_EN.get(i).copied().unwrap_or("?")))
+            } else if d.is_empty() {
+                (n_it, n_en)
+            } else { (format!("{n_it} tra {}", days(d, &DAY_IT, "e")), format!("{n_en} among {}", days(d, &DAY_EN, "and"))) }
         }
-        Rule::MaxDailyPeriods { max, .. } => (format!("al massimo {max} ore al giorno"), format!("at most {max} periods a day")),
-        Rule::MinDailyPeriods { min, .. } => (format!("almeno {min} ore nei giorni in cui lavora"), format!("at least {min} periods on working days")),
-        Rule::MaxWeeklyGaps { max, .. } => (format!("al massimo {max} ore buche alla settimana"), format!("at most {max} idle periods a week")),
-        Rule::MaxConsecutive { max, .. } => (format!("al massimo {max} ore di fila"), format!("at most {max} periods in a row")),
+        Rule::MaxDailyPeriods { max, .. } => (format!("al massimo {} al giorno", n(*max, "ora", "ore")), format!("at most {} a day", n(*max, "period", "periods"))),
+        Rule::MinDailyPeriods { min, .. } => (format!("almeno {} nei giorni in cui lavora", n(*min, "ora", "ore")), format!("at least {} on working days", n(*min, "period", "periods"))),
+        Rule::MaxWeeklyGaps { max, .. } => (format!("al massimo {} alla settimana", n(*max, "ora buca", "ore buche")), format!("at most {} a week", n(*max, "idle period", "idle periods"))),
+        Rule::MaxConsecutive { max, .. } => (format!("al massimo {} di fila", n(*max, "ora", "ore")), format!("at most {} in a row", n(*max, "period", "periods"))),
         Rule::MaxSiteChanges { max, .. } => {
-            if *max == 0 { ("un solo plesso al giorno".to_string(), "one site a day".to_string()) } else { (format!("al massimo {max} cambi di plesso al giorno"), format!("at most {max} site changes a day")) }
+            if *max == 0 { ("un solo plesso al giorno".to_string(), "one site a day".to_string()) } else { (format!("al massimo {} di plesso al giorno", n(*max, "un cambio", "cambi")), format!("at most {} a day", n(*max, "one site change", "site changes"))) }
         }
     };
     Text::new(format!("{who}: {it}"), format!("{who}: {en}"))
+}
+
+/// "3 ore", and for one the singular word alone when it says the number ("un cambio").
+fn n(k: u8, one: &str, many: &str) -> String {
+    match k {
+        1 if one.starts_with("un") || one.starts_with("one") => one.to_string(),
+        1 => format!("1 {one}"),
+        _ => format!("{k} {many}"),
+    }
 }

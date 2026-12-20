@@ -7,7 +7,7 @@ use campanella_app::api::{App, Config};
 use serde_json::{Value, json};
 
 fn app(dir: &Path) -> App {
-    App::new(Config { sat_runner: None, work_dir: dir.join("work"), version: "0.0.0-test".into() })
+    App::new(Config::new(None, dir.join("work"), "0.0.0-test"))
 }
 
 fn ok(a: &App, cmd: &str, args: Value) -> Value {
@@ -195,7 +195,7 @@ fn broken_solver_is_an_error() {
     let dir = tempfile::tempdir().unwrap();
     let broken = dir.path().join("sat_runner");
     std::fs::write(&broken, "non sono un programma").unwrap();
-    let a = App::new(Config { sat_runner: Some(broken), work_dir: dir.path().join("work"), version: "0.0.0-test".into() });
+    let a = App::new(Config::new(Some(broken), dir.path().join("work"), "0.0.0-test"));
     assert_eq!(ok(&a, "info", Value::Null)["engine"], "cp-sat");
     let s = ok(&a, "school_new", json!({ "path": dir.path().join("ic.campanella"), "name": "IC", "sample": true }));
     assert!(fails(&a, "generate_start", json!({ "year": s["years"][0]["id"], "count": 1, "seconds": 5 })).contains("non funziona"));
@@ -209,4 +209,256 @@ fn real_solver_passes_the_check() {
     let runner = std::env::var("SAT_RUNNER").expect("SAT_RUNNER");
     let dir = tempfile::tempdir().unwrap();
     orario_core::engines::cpsat::CpSat::new(runner.into(), 1, dir.path().to_path_buf()).check().unwrap();
+}
+
+/// A school year with the tiny problem and its final timetable (best of two drafts).
+fn with_final(a: &App, dir: &Path) -> (Value, Value) {
+    ok(a, "school_new", json!({ "path": dir.join("ic.campanella"), "name": "IC" }));
+    let year = ok(a, "year_new", json!({ "name": "2026/27" }))["id"].clone();
+    ok(a, "year_save", json!({ "id": year, "problem": tiny() }));
+    ok(a, "generate_start", json!({ "year": year, "count": 2, "seconds": 5 }));
+    wait(a);
+    let best = ok(a, "drafts", json!({ "year": year }))[0]["id"].clone();
+    ok(a, "draft_choose", json!({ "id": best }));
+    (year.clone(), ok(a, "year", json!({ "id": year })))
+}
+
+#[test]
+fn backup_and_restore_everything() {
+    let dir = tempfile::tempdir().unwrap();
+    let a = app(dir.path());
+    let (year, y) = with_final(&a, dir.path());
+    ok(&a, "version_save", json!({ "year": year, "note": "Settembre" }));
+    ok(&a, "year_new", json!({ "name": "2027/28", "copyFrom": year }));
+    let backup = dir.path().join("copia.campanella-backup");
+    ok(&a, "backup_export", json!({ "path": backup }));
+
+    let info = ok(&a, "backup_read", json!({ "path": backup }));
+    assert_eq!(info["name"], "IC");
+    assert_eq!(info["years"], json!([{ "name": "2026/27", "drafts": 2, "hasFinal": true, "versions": 1 }, { "name": "2027/28", "drafts": 0, "hasFinal": false, "versions": 0 }]));
+
+    // Into a new file: the same institute.
+    let b = app(dir.path());
+    let s = ok(&b, "backup_restore", json!({ "backup": backup, "path": dir.path().join("ripristinato.campanella") }));
+    assert_eq!(s["name"], "IC");
+    let id = s["years"].as_array().unwrap().iter().find(|y| y["name"] == "2026/27").unwrap()["id"].clone();
+    let r = ok(&b, "year", json!({ "id": id }));
+    assert_eq!(r["problem"], y["problem"]);
+    assert_eq!(r["final"]["timetable"], y["final"]["timetable"]);
+    assert!(r["final"]["draft"].is_i64(), "the final timetable still knows its draft");
+    let versions = ok(&b, "versions", json!({ "year": id }));
+    assert_eq!(versions[0]["note"], "Settembre");
+
+    // Over the institute that is open: replaced, and opened again.
+    ok(&a, "final_clear", json!({ "year": year }));
+    let s = ok(&a, "backup_restore", json!({ "backup": backup, "path": dir.path().join("ic.campanella") }));
+    let id = s["years"].as_array().unwrap().iter().find(|y| y["name"] == "2026/27").unwrap()["id"].clone();
+    assert_eq!(ok(&a, "year", json!({ "id": id }))["final"]["timetable"], y["final"]["timetable"]);
+    assert!(!dir.path().join("ic.campanella.ripristino").exists());
+
+    // Not a backup, or from a newer app.
+    let other = dir.path().join("altro.json");
+    std::fs::write(&other, "{\"a\": 1}").unwrap();
+    assert!(fails(&a, "backup_read", json!({ "path": other })).contains("non è un backup"));
+    std::fs::write(&other, "{\"kind\": \"campanella-backup\", \"format\": 99}").unwrap();
+    assert!(fails(&a, "backup_restore", json!({ "backup": other, "path": dir.path().join("x.campanella") })).contains("più nuova"));
+    assert!(!dir.path().join("x.campanella").exists());
+}
+
+#[test]
+fn demo_institute() {
+    let dir = tempfile::tempdir().unwrap();
+    let a = app(dir.path());
+    let s = ok(&a, "school_new", json!({ "path": dir.path().join("demo.campanella"), "name": "Demo", "sample": "demo" }));
+    let y = ok(&a, "year", json!({ "id": s["years"][0]["id"] }));
+    assert_eq!(y["problem"]["sites"].as_array().unwrap().len(), 2);
+    assert_eq!(y["issues"].as_array().unwrap().len(), 1);
+    assert_eq!(y["issues"][0]["blocking"], false);
+}
+
+/// The backup of the demo in the repository (demo/) is restored, and its data are those of the
+/// demo of this version (regenerate it with `cargo run -p campanella-app --example demo-backup`).
+#[test]
+fn demo_backup_in_the_repository() {
+    let dir = tempfile::tempdir().unwrap();
+    let a = app(dir.path());
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../demo/demo-secondaria.campanella-backup");
+    let s = ok(&a, "backup_restore", json!({ "backup": file, "path": dir.path().join("demo.campanella") }));
+    let y = ok(&a, "year", json!({ "id": s["years"][0]["id"] }));
+    assert_eq!(y["problem"], serde_json::to_value(orario_core::demo::secondaria()).unwrap());
+    assert_eq!(y["final"]["counts"]["blocking"], 0);
+    assert!(ok(&a, "drafts", json!({ "year": y["id"] })).as_array().unwrap().len() >= 2);
+}
+
+#[test]
+fn move_lessons_by_hand() {
+    let dir = tempfile::tempdir().unwrap();
+    let a = app(dir.path());
+    let (year, y) = with_final(&a, dir.path());
+    let t = y["final"]["timetable"].clone();
+    let x0 = t["placements"].as_array().unwrap().iter().find(|p| p["activity"] == "x" && p["index"] == 0).unwrap().clone();
+    let moves = ok(&a, "moves", json!({ "year": year, "timetable": t, "activity": "x", "index": 0 }));
+    // Every other period of the two days (all full): each one a swap with a lesson of 1A.
+    assert_eq!(moves.as_array().unwrap().len(), 5);
+    for m in moves.as_array().unwrap() {
+        assert_ne!(m["slot"], x0["slot"]);
+        assert!(m["swap"].is_object(), "{m}");
+    }
+    // Swapping with Italian itself changes nothing; with Mathematics, t1 and t2 may clash.
+    let m = &moves[0];
+    let swap = (m["swap"]["activity"].as_str().unwrap(), m["swap"]["index"].as_u64().unwrap() as u8);
+    let moved = campanella_app::api::apply_move(&serde_json::from_value(t.clone()).unwrap(), "x", 0, serde_json::from_value(m["slot"].clone()).unwrap(), Some(swap));
+    let e = ok(&a, "evaluate", json!({ "year": year, "timetable": moved }));
+    assert_eq!(e["counts"], m["counts"]);
+    ok(&a, "final_save", json!({ "year": year, "timetable": moved }));
+    let after = ok(&a, "year", json!({ "id": year }));
+    let x0b = after["final"]["timetable"]["placements"].as_array().unwrap().iter().find(|p| p["activity"] == "x" && p["index"] == 0).unwrap().clone();
+    assert_eq!(x0b["slot"], m["slot"]);
+    assert_eq!(x0b["pinned"], true);
+    assert_eq!(after["final"]["draft"], y["final"]["draft"]);
+    assert!(fails(&a, "moves", json!({ "year": year, "timetable": t, "activity": "x", "index": 9 })).contains("non trovata"));
+}
+
+#[test]
+fn substitute_a_teacher_and_go_back() {
+    let dir = tempfile::tempdir().unwrap();
+    let a = app(dir.path());
+    let (year, y) = with_final(&a, dir.path());
+    let mut p = y["problem"].clone();
+    p["teachers"][0]["hours"] = json!(6);
+    p["constraints"] = json!([{ "id": "r1", "weight": "low", "rule": { "type": "max_daily_periods", "teacher": "t1", "max": 3 } }]);
+    ok(&a, "year_save", json!({ "id": year, "problem": p }));
+
+    let r = ok(&a, "substitute", json!({ "year": year, "teacher": "t1", "name": "Carla Neri", "from": "10/01/2027", "keepRules": true }));
+    assert_eq!(r["teacher"], "carla-neri");
+    let now = ok(&a, "year", json!({ "id": year }));
+    let teachers = now["problem"]["teachers"].as_array().unwrap();
+    assert_eq!(teachers[0], json!({ "id": "carla-neri", "name": "Carla Neri", "hours": 6, "note": "Sostituisce Rossi dal 10/01/2027" }));
+    assert!(!now["problem"].to_string().contains("\"t1\""));
+    assert_eq!(now["final"]["timetable"], y["final"]["timetable"]);
+    assert_eq!(now["rules"][0]["text"]["it"], "Carla Neri: al massimo 3 ore al giorno");
+
+    let versions = ok(&a, "versions", json!({ "year": year }));
+    assert_eq!(versions[0]["note"], "Prima della sostituzione di Rossi con Carla Neri (dal 10/01/2027)");
+    let old = ok(&a, "version", json!({ "id": versions[0]["id"] }));
+    assert_eq!(old["problem"]["teachers"][0]["name"], "Rossi");
+
+    // Without the rules; then back to the version before the change.
+    ok(&a, "substitute", json!({ "year": year, "teacher": "carla-neri", "name": "Carla Neri", "from": "01/02/2027" }));
+    let now = ok(&a, "year", json!({ "id": year }));
+    assert_eq!(now["problem"]["teachers"][0]["id"], "carla-neri-2");
+    assert_eq!(now["rules"], json!([]));
+    let s = ok(&a, "version_restore", json!({ "id": versions[0]["id"] }));
+    assert_eq!(s["years"][0]["versions"], 3);
+    assert_eq!(ok(&a, "year", json!({ "id": year }))["problem"]["teachers"][0]["name"], "Rossi");
+    assert!(fails(&a, "substitute", json!({ "year": year, "teacher": "t1", "name": " ", "from": "x" })).contains("manca il nome"));
+    ok(&a, "version_delete", json!({ "id": versions[0]["id"] }));
+}
+
+#[test]
+fn choosing_a_new_draft_keeps_the_old_final() {
+    let dir = tempfile::tempdir().unwrap();
+    let a = app(dir.path());
+    let (year, y) = with_final(&a, dir.path());
+    let other = ok(&a, "drafts", json!({ "year": year })).as_array().unwrap().iter().find(|d| d["id"] != y["final"]["draft"]).unwrap()["id"].clone();
+    ok(&a, "draft_choose", json!({ "id": other }));
+    let v = ok(&a, "versions", json!({ "year": year }));
+    assert_eq!(v.as_array().unwrap().len(), 1);
+    assert_eq!(ok(&a, "version", json!({ "id": v[0]["id"] }))["timetable"], y["final"]["timetable"]);
+    // Choosing the same draft again adds nothing.
+    ok(&a, "draft_choose", json!({ "id": other }));
+    assert_eq!(ok(&a, "versions", json!({ "year": year })).as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn generate_again_only_some_teachers() {
+    let dir = tempfile::tempdir().unwrap();
+    let a = app(dir.path());
+    let s = ok(&a, "school_new", json!({ "path": dir.path().join("ic.campanella"), "name": "IC", "sample": "demo" }));
+    let year = s["years"][0]["id"].clone();
+    ok(&a, "generate_start", json!({ "year": year, "count": 1, "seconds": 20 }));
+    wait(&a);
+    let d = ok(&a, "drafts", json!({ "year": year }))[0]["id"].clone();
+    ok(&a, "draft_choose", json!({ "id": d }));
+    let before = ok(&a, "year", json!({ "id": year }))["final"]["timetable"].clone();
+    ok(&a, "generate_start", json!({ "year": year, "count": 1, "seconds": 10, "free": ["gentile", "testa"] }));
+    let st = wait(&a);
+    assert_eq!(st["made"], 1, "{st}");
+    let drafts = ok(&a, "drafts", json!({ "year": year }));
+    let new = drafts.as_array().unwrap().iter().find(|x| x["id"] != d).unwrap();
+    let after = ok(&a, "draft", json!({ "id": new["id"] }))["timetable"].clone();
+    let p = orario_core::demo::secondaria();
+    let free: Vec<&str> = p.activities.iter().filter(|a| a.teachers.iter().any(|t| t == "gentile" || t == "testa")).map(|a| a.id.as_str()).collect();
+    let slot = |t: &Value, a: &str, i: u64| t["placements"].as_array().unwrap().iter().find(|p| p["activity"] == a && p["index"] == i).map(|p| p["slot"].clone());
+    for pl in before["placements"].as_array().unwrap() {
+        let (act, i) = (pl["activity"].as_str().unwrap(), pl["index"].as_u64().unwrap());
+        if !free.contains(&act) {
+            assert_eq!(slot(&after, act, i), Some(pl["slot"].clone()), "{act} {i} moved");
+        }
+    }
+    // The pins used to keep the rest still are not left in the draft.
+    assert!(after["placements"].as_array().unwrap().iter().all(|p| p["pinned"] == false));
+}
+
+#[test]
+fn files_of_the_first_version_are_updated() {
+    let dir = tempfile::tempdir().unwrap();
+    let a = app(dir.path());
+    let path = dir.path().join("vecchio.campanella");
+    ok(&a, "school_new", json!({ "path": path, "name": "IC" }));
+    ok(&a, "school_close", Value::Null);
+    let db = rusqlite::Connection::open(&path).unwrap();
+    db.execute_batch("DROP TABLE versions; UPDATE meta SET value = '1' WHERE key = 'schema';").unwrap();
+    drop(db);
+    let s = ok(&a, "school_open", json!({ "path": path }));
+    assert_eq!(s["years"], json!([]));
+    let year = ok(&a, "year_new", json!({ "name": "2026/27" }))["id"].clone();
+    assert_eq!(ok(&a, "versions", json!({ "year": year })), json!([]));
+}
+
+/// The rules from a sentence, with a fake OpenRouter: what is sent has no names, what comes back
+/// is a proposal (nothing saved).
+#[test]
+fn rules_from_a_sentence() {
+    let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", server.server_addr().to_ip().unwrap());
+    let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::<(String, String)>::new()));
+    let log = seen.clone();
+    std::thread::spawn(move || {
+        for mut req in server.incoming_requests() {
+            let mut body = String::new();
+            req.as_reader().read_to_string(&mut body).unwrap();
+            let auth = req.headers().iter().find(|h| h.field.equiv("Authorization")).map(|h| h.value.to_string()).unwrap_or_default();
+            log.lock().unwrap().push((auth.clone(), body));
+            let answer = if auth == "Bearer giusta" {
+                let content = json!({ "rules": [{ "type": "free_days", "weight": "high", "count": 1, "days": [4] }], "unsupported": "" }).to_string();
+                (200, json!({ "choices": [{ "message": { "content": content } }] }))
+            } else {
+                (401, json!({ "error": { "message": "No auth" } }))
+            };
+            let _ = req.respond(tiny_http::Response::from_string(answer.1.to_string()).with_status_code(answer.0));
+        }
+    });
+    let dir = tempfile::tempdir().unwrap();
+    let mut config = Config::new(None, dir.path().join("work"), "0.0.0-test");
+    config.ai_url = url;
+    let a = App::new(config);
+    let s = ok(&a, "school_new", json!({ "path": dir.path().join("demo.campanella"), "name": "Demo", "sample": "demo" }));
+    let year = s["years"][0]["id"].clone();
+    let ask = json!({ "year": year, "teacher": "bellandi", "text": "La Bellandi vorrebbe il venerdì libero" });
+    assert_eq!(ok(&a, "ai_status", Value::Null)["configured"], false);
+    assert!(fails(&a, "ai_rules", ask.clone()).contains("manca la chiave"));
+    ok(&a, "ai_key_set", json!({ "key": "sbagliata" }));
+    assert!(fails(&a, "ai_rules", ask.clone()).contains("rifiuta la chiave"));
+    ok(&a, "ai_key_set", json!({ "key": " giusta " }));
+    assert_eq!(ok(&a, "ai_status", Value::Null)["configured"], true);
+    let r = ok(&a, "ai_rules", ask);
+    assert_eq!(r["sent"], "La [DOCENTE] vorrebbe il venerdì libero");
+    assert_eq!(r["rules"][0]["text"]["it"], "Anna Bellandi: il venerdì libero");
+    assert_eq!(r["rules"][0]["weight"], "high");
+    let bodies = seen.lock().unwrap();
+    assert_eq!(bodies.len(), 2);
+    assert!(!bodies[1].1.contains("Bellandi") && !bodies[1].1.contains("Anna"));
+    ok(&a, "ai_key_set", json!({ "key": null }));
+    assert_eq!(ok(&a, "ai_status", Value::Null)["configured"], false);
 }

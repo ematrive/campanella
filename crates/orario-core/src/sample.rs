@@ -18,7 +18,7 @@ struct B {
 
 impl B {
     fn teacher(&mut self, id: &str, name: &str) {
-        self.p.teachers.push(Teacher { id: id.into(), name: name.into() });
+        self.p.teachers.push(Teacher { id: id.into(), name: name.into(), ..Default::default() });
     }
     fn act(&mut self, subject: &str, teacher: &str, class: &str, lessons: &[u8], kind: ActivityKind, resource: Option<&str>) {
         self.n += 1;

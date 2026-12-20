@@ -64,10 +64,17 @@ pub struct Travel {
     pub minutes: u16,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Teacher {
     pub id: Id,
     pub name: String,
+    /// Weekly hours of service (18 for a full chair in the secondaria): only to warn when the
+    /// assigned hours differ.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hours: Option<u8>,
+    /// Free notes (e.g. "completa all'IC di …"): not used by the solver.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub note: String,
 }
 
 /// A class (or an infanzia section) in one site.
@@ -177,6 +184,18 @@ pub enum Rule {
 
 impl Rule {
     pub fn teacher(&self) -> &Id {
+        match self {
+            Rule::Unavailable { teacher, .. }
+            | Rule::FreeDays { teacher, .. }
+            | Rule::MaxDailyPeriods { teacher, .. }
+            | Rule::MinDailyPeriods { teacher, .. }
+            | Rule::MaxWeeklyGaps { teacher, .. }
+            | Rule::MaxConsecutive { teacher, .. }
+            | Rule::MaxSiteChanges { teacher, .. } => teacher,
+        }
+    }
+
+    pub fn teacher_mut(&mut self) -> &mut Id {
         match self {
             Rule::Unavailable { teacher, .. }
             | Rule::FreeDays { teacher, .. }
