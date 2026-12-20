@@ -40,7 +40,7 @@ export function SpacesEditor({ problem: p, save }: { problem: Problem; save: (p:
             <li key={r.id} className="flex items-center gap-2">
               <input aria-label={t("Nome dello spazio")} className="field max-w-sm" defaultValue={r.name} onBlur={(e) => e.target.value !== r.name && rename(r.id, e.target.value)} />
               <span className="text-sm text-zinc-500">{t("{n} materie", { n: p.activities.filter((a) => a.resource === r.id).length })}</span>
-              <button className="btn btn-sm" title={t("Elimina spazio")} onClick={() => remove(r.id)}>
+              <button className="btn btn-icon" title={t("Elimina spazio")} onClick={() => remove(r.id)}>
                 <Trash2 className="size-4" />
               </button>
             </li>

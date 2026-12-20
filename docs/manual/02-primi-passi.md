@@ -37,4 +37,4 @@ The `.campanella` file holds everything: years, data, drafts and timetables. The
 
 ## Language and appearance
 
-From **Settings** (the gear at the top right) choose the language of the interface (Italian or English) and the light or dark appearance. There you also see which solver Campanella uses, and enter the OpenRouter key for [rules in plain words](04-regole.md).
+From **Settings** (the gear at the top right) choose the language of the interface (Italian or English) and the light or dark appearance. There you also see which solver Campanella uses, and enter the OpenRouter key, and choose the model, for [rules in plain words](04-regole.md).

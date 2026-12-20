@@ -118,14 +118,14 @@ export function TimetablePane({ problem, timetable, report, school, year, status
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <style>{WEEK_CSS + WEEK_CSS_DARK + EDIT_CSS}</style>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-md border border-zinc-300 p-0.5 dark:border-zinc-700" role="tablist">
+        <div className="inline-flex h-9 items-stretch rounded-md border border-zinc-300 p-0.5 dark:border-zinc-700" role="tablist">
           {(["class", "teacher"] as Mode[]).map((m) => (
-            <button key={m} role="tab" aria-selected={mode === m} className={`rounded px-3 py-1 font-medium ${mode === m ? "bg-sky-600 text-white" : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"}`} onClick={() => setModeAndSave(m)}>
+            <button key={m} role="tab" aria-selected={mode === m} className={`rounded px-3 font-medium ${mode === m ? "bg-sky-600 text-white" : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"}`} onClick={() => setModeAndSave(m)}>
               {m === "class" ? t("Classi") : t("Docenti")}
             </button>
           ))}
         </div>
-        <button className="btn btn-sm" title={t("Precedente")} disabled={ix <= 0} onClick={() => choose(mode, list[ix - 1].id)}>
+        <button className="btn btn-icon" title={t("Precedente")} disabled={ix <= 0} onClick={() => choose(mode, list[ix - 1].id)}>
           <ChevronLeft className="size-4" />
         </button>
         <select className="field w-56" aria-label={mode === "class" ? t("Classe") : t("Docente")} value={id} onChange={(e) => choose(mode, e.target.value)}>
@@ -135,7 +135,7 @@ export function TimetablePane({ problem, timetable, report, school, year, status
             </option>
           ))}
         </select>
-        <button className="btn btn-sm" title={t("Successivo")} disabled={ix >= list.length - 1} onClick={() => choose(mode, list[ix + 1].id)}>
+        <button className="btn btn-icon" title={t("Successivo")} disabled={ix >= list.length - 1} onClick={() => choose(mode, list[ix + 1].id)}>
           <ChevronRight className="size-4" />
         </button>
         <div className="flex-1" />

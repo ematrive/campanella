@@ -51,7 +51,7 @@ async function waitForBackend(port: number, proc: ChildProcess) {
 /** What the fake OpenRouter received: the key and the request. */
 export interface AiRequest {
   auth: string;
-  body: { messages: { role: string; content: string }[] };
+  body: { model: string; messages: { role: string; content: string }[] };
 }
 
 /** The fake OpenRouter: with the key «chiave-di-prova», a request about Monday becomes «not

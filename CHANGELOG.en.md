@@ -7,7 +7,7 @@ First trial version.
 - One file per institute, with its school years; new year from a copy of the previous one's data.
 - Sample school to try the app: a comprehensive institute with nursery, primary and lower secondary in two towns.
 - Data entry: sites with their bell schedule, teachers (also pasting a list), classes, subjects, gyms and labs, travel times between sites.
-- Teachers' rules with forms, or written in plain words and turned into rules by AI (OpenRouter), with names removed before sending and a confirmation before adding them. The key stays in the system keychain.
+- Teachers' rules with forms, or written in plain words and turned into rules by AI (OpenRouter), with names removed before sending and a confirmation before adding them. The key stays in the system keychain; the model is chosen in Settings (Claude Haiku 5.5 recommended, or any OpenRouter model).
 - Several drafts generated with CP-SAT (OR-Tools), in the background, with progress and a Stop button.
 - Blocking, serious and minor warnings for each draft; choice of the final timetable.
 - Timetable by class and by teacher (with the site of each lesson), print and PDF of one class, all classes, all teachers.

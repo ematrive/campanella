@@ -177,7 +177,7 @@ export default function App() {
       <>
         <Welcome onOpen={opened} onGuide={() => setGuide(true)} />
         <div className="fixed top-3 right-3 flex gap-1">
-          <button className="btn btn-sm" onClick={() => setSettings(true)} title={t("Impostazioni")}>
+          <button className="btn btn-icon" onClick={() => setSettings(true)} title={t("Impostazioni")}>
             <SettingsIcon className="size-4" />
           </button>
         </div>
@@ -208,10 +208,10 @@ export default function App() {
         )}
         {year && (
           <>
-            <button className="btn btn-sm" title={t("Rinomina anno scolastico")} onClick={() => setYearDialog({ mode: "rename", name: year.name, copyFrom: null })}>
+            <button className="btn btn-icon" title={t("Rinomina anno scolastico")} onClick={() => setYearDialog({ mode: "rename", name: year.name, copyFrom: null })}>
               <Pencil className="size-4" />
             </button>
-            <button className="btn btn-sm" title={t("Elimina anno scolastico")} onClick={deleteYear}>
+            <button className="btn btn-icon" title={t("Elimina anno scolastico")} onClick={deleteYear}>
               <Trash2 className="size-4" />
             </button>
           </>
@@ -220,16 +220,16 @@ export default function App() {
           <CalendarPlus className="size-4" /> {t("Nuovo anno")}
         </button>
         <div className="mx-1 h-6 w-px bg-zinc-200 dark:bg-zinc-800" />
-        <button className="btn btn-sm" title={t("Backup")} onClick={backup}>
+        <button className="btn btn-icon" title={t("Backup")} onClick={backup}>
           <Archive className="size-4" />
         </button>
-        <button className="btn btn-sm" title={t("Guida")} onClick={() => setGuide(true)}>
+        <button className="btn btn-icon" title={t("Guida")} onClick={() => setGuide(true)}>
           <BookOpen className="size-4" />
         </button>
-        <button className="btn btn-sm" title={t("Impostazioni")} onClick={() => setSettings(true)}>
+        <button className="btn btn-icon" title={t("Impostazioni")} onClick={() => setSettings(true)}>
           <SettingsIcon className="size-4" />
         </button>
-        <button className="btn btn-sm" title={t("Chiudi istituto")} onClick={close}>
+        <button className="btn btn-icon" title={t("Chiudi istituto")} onClick={close}>
           <LogOut className="size-4" />
         </button>
       </header>

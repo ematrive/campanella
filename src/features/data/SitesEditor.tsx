@@ -115,7 +115,7 @@ function SiteDialog({ site, onSave, onClose }: { site: Site; onSave: (s: Site) =
         <label className="flex items-center gap-1 pb-2">
           <input type="checkbox" checked={fill.saturday} onChange={(e) => setFill({ ...fill, saturday: e.target.checked })} /> {t("anche il sabato")}
         </label>
-        <button className="btn btn-sm mb-1" onClick={doFill}>
+        <button className="btn" onClick={doFill}>
           {t("Compila")}
         </button>
       </div>
@@ -147,7 +147,7 @@ function SiteDialog({ site, onSave, onClose }: { site: Site; onSave: (s: Site) =
                 </td>
               ))}
               <td className="align-middle">
-                <button className="btn btn-sm" title={t("Togli quest'ora")} onClick={() => setRows(rows.filter((_, j) => j !== i))}>
+                <button className="btn btn-icon" title={t("Togli quest'ora")} onClick={() => setRows(rows.filter((_, j) => j !== i))}>
                   <Trash2 className="size-4" />
                 </button>
               </td>
@@ -155,7 +155,7 @@ function SiteDialog({ site, onSave, onClose }: { site: Site; onSave: (s: Site) =
           ))}
         </tbody>
       </table>
-      <button className="btn btn-sm mt-2" onClick={addRow}>
+      <button className="btn mt-2" onClick={addRow}>
         <Plus className="size-4" /> {t("Aggiungi un'ora")}
       </button>
     </Modal>
@@ -198,10 +198,10 @@ export function SitesEditor({ problem, save }: { problem: Problem; save: (p: Pro
                   {[s.town, levelName(s.level)].filter(Boolean).join(" · ")} · {t("{n} classi", { n: problem.classes.filter((c) => c.site === s.id).length })}
                 </div>
               </div>
-              <button className="btn btn-sm" title={t("Modifica")} onClick={() => setEditing(s)}>
+              <button className="btn btn-sm btn-icon" title={t("Modifica")} onClick={() => setEditing(s)}>
                 <Pencil className="size-4" />
               </button>
-              <button className="btn btn-sm" title={t("Elimina plesso")} onClick={() => remove(s)}>
+              <button className="btn btn-sm btn-icon" title={t("Elimina plesso")} onClick={() => remove(s)}>
                 <Trash2 className="size-4" />
               </button>
             </div>

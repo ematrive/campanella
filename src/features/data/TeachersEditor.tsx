@@ -205,13 +205,13 @@ export function TeachersEditor({ year, save, reload }: { year: Year; save: (p: P
                   </td>
                   <td className="text-sm text-zinc-600 dark:text-zinc-400">{acts.map((a) => `${a.subject} ${a.classes.map((c) => className(p, c)).join("+")}`).join(" · ")}</td>
                   <td className="text-right whitespace-nowrap">
-                    <button className="btn btn-sm" title={t("Modifica")} onClick={() => setEditing(x)}>
+                    <button className="btn btn-sm btn-icon" title={t("Modifica")} onClick={() => setEditing(x)}>
                       <Pencil className="size-4" />
                     </button>{" "}
-                    <button className="btn btn-sm" title={t("Sostituisci")} onClick={() => setSubstitute(x)}>
+                    <button className="btn btn-sm btn-icon" title={t("Sostituisci")} onClick={() => setSubstitute(x)}>
                       <Replace className="size-4" />
                     </button>{" "}
-                    <button className="btn btn-sm" title={t("Elimina docente")} onClick={() => remove(x)}>
+                    <button className="btn btn-sm btn-icon" title={t("Elimina docente")} onClick={() => remove(x)}>
                       <Trash2 className="size-4" />
                     </button>
                   </td>

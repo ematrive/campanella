@@ -5,6 +5,7 @@ import { Loader2, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { t, tn } from "../../i18n";
 import { api, tx, type Constraint, type Problem, type Rule, type RuleProposal, type RuleType, type Weight, type Year } from "../../lib/api";
+import { aiModel } from "../../lib/aiModel";
 import { Modal } from "../../lib/Modal";
 import { toast } from "../../lib/toast";
 import { dayNames } from "../timetable/WeekTable";
@@ -179,7 +180,7 @@ function AiDialog({ year, teacher: first, onAdd, onClose }: { year: Year; teache
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [configured, setConfigured] = useState<boolean | null>(null);
-  const [answer, setAnswer] = useState<{ rules: (RuleProposal & { on: boolean })[]; unsupported: string; sent: string } | null>(null);
+  const [answer, setAnswer] = useState<{ rules: (RuleProposal & { on: boolean })[]; unsupported: string; sent: string; model: string } | null>(null);
   useEffect(() => {
     api.aiStatus().then((s) => setConfigured(s.configured), () => setConfigured(false));
   }, []);
@@ -187,7 +188,7 @@ function AiDialog({ year, teacher: first, onAdd, onClose }: { year: Year; teache
     setBusy(true);
     setAnswer(null);
     try {
-      const r = await api.aiRules(year.id, teacher, text);
+      const r = await api.aiRules(year.id, teacher, text, aiModel());
       setAnswer({ ...r, rules: r.rules.map((x) => ({ ...x, on: true })) });
     } catch (e) {
       toast((e as Error).message, "error");
@@ -252,7 +253,7 @@ function AiDialog({ year, teacher: first, onAdd, onClose }: { year: Year; teache
       {answer && (
         <div className="mt-4 space-y-2" data-ai-answer>
           <p className="text-xs text-zinc-500">
-            {t("Inviato all'AI:")} «{answer.sent}»
+            {t("Inviato a {model}:", { model: answer.model })} «{answer.sent}»
           </p>
           {answer.rules.length === 0 && <p className="text-sm">{t("Nessuna regola proposta.")}</p>}
           {answer.rules.map((x, i) => (
@@ -332,10 +333,10 @@ export function RulesEditor({ year, save }: { year: Year; save: (p: Problem) => 
                 <div>{tx(text.get(c.id)?.text) || c.rule.type}</div>
                 {c.note && <div className="text-xs text-zinc-500">{c.note}</div>}
               </div>
-              <button className="btn btn-sm" title={t("Modifica")} onClick={() => setEditing({ c, isNew: false })}>
+              <button className="btn btn-sm btn-icon" title={t("Modifica")} onClick={() => setEditing({ c, isNew: false })}>
                 <Pencil className="size-4" />
               </button>
-              <button className="btn btn-sm" title={t("Elimina regola")} onClick={() => remove(c)}>
+              <button className="btn btn-sm btn-icon" title={t("Elimina regola")} onClick={() => remove(c)}>
                 <Trash2 className="size-4" />
               </button>
             </li>

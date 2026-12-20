@@ -192,10 +192,10 @@ export function ClassesEditor({ problem: p, save, onSubjects }: { problem: Probl
                     </button>
                   </td>
                   <td className="text-right whitespace-nowrap">
-                    <button className="btn btn-sm" title={t("Modifica")} onClick={() => setEditing({ cls: c, isNew: false })}>
+                    <button className="btn btn-sm btn-icon" title={t("Modifica")} onClick={() => setEditing({ cls: c, isNew: false })}>
                       <Pencil className="size-4" />
                     </button>{" "}
-                    <button className="btn btn-sm" title={t("Elimina classe")} onClick={() => remove(c)}>
+                    <button className="btn btn-sm btn-icon" title={t("Elimina classe")} onClick={() => remove(c)}>
                       <Trash2 className="size-4" />
                     </button>
                   </td>

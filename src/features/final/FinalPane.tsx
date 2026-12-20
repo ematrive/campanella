@@ -91,14 +91,14 @@ export function FinalPane({ year, school, onChanged, onClear, onDrafts }: { year
     return (
       <div className="flex min-h-0 flex-1 flex-col gap-3" data-version-view>
         <div className="flex flex-wrap items-center gap-2">
-          <button className="btn btn-sm" onClick={() => setViewing(null)}>
+          <button className="btn" onClick={() => setViewing(null)}>
             <ArrowLeft className="size-4" /> {t("Torna all'orario attuale")}
           </button>
           <h2 className="text-lg font-semibold">{t("Versione del {date}", { date: when(viewing.created) })}</h2>
           <CountBadges counts={viewing.counts} />
           <span className="text-sm text-zinc-500">{viewing.note}</span>
           <div className="flex-1" />
-          <button className="btn btn-sm" onClick={() => restore(viewing)}>
+          <button className="btn" onClick={() => restore(viewing)}>
             <RotateCcw className="size-4" /> {t("Ripristina")}
           </button>
         </div>
@@ -116,20 +116,20 @@ export function FinalPane({ year, school, onChanged, onClear, onDrafts }: { year
             <CountBadges counts={fin.counts} />
             <div className="flex-1" />
             {editing && (
-              <button className="btn btn-sm" disabled={!undo.length} onClick={back} title={t("Annulla l'ultima modifica")}>
+              <button className="btn" disabled={!undo.length} onClick={back} title={t("Annulla l'ultima modifica")}>
                 <Undo2 className="size-4" /> {t("Annulla modifica")}
               </button>
             )}
-            <button className={`btn btn-sm ${editing ? "btn-primary" : ""}`} onClick={() => setEditing(!editing)} aria-pressed={editing}>
+            <button className={`btn ${editing ? "btn-primary" : ""}`} onClick={() => setEditing(!editing)} aria-pressed={editing}>
               <Pencil className="size-4" /> {editing ? t("Fine modifiche") : t("Modifica a mano")}
             </button>
-            <button className="btn btn-sm" onClick={() => setNaming("")}>
+            <button className="btn" onClick={() => setNaming("")}>
               <Save className="size-4" /> {t("Salva versione")}
             </button>
-            <button className="btn btn-sm" onClick={openHistory}>
+            <button className="btn" onClick={openHistory}>
               <History className="size-4" /> {t("Storico")}
             </button>
-            <button className="btn btn-sm" onClick={onClear}>
+            <button className="btn" onClick={onClear}>
               {t("Togli definitivo")}
             </button>
           </div>
@@ -198,10 +198,10 @@ export function FinalPane({ year, school, onChanged, onClear, onDrafts }: { year
                   >
                     {t("Vedi")}
                   </button>
-                  <button className="btn btn-sm" title={t("Ripristina")} onClick={() => restore(v)}>
+                  <button className="btn btn-sm btn-icon" title={t("Ripristina")} onClick={() => restore(v)}>
                     <RotateCcw className="size-4" />
                   </button>
-                  <button className="btn btn-sm" title={t("Elimina versione")} onClick={() => remove(v)}>
+                  <button className="btn btn-sm btn-icon" title={t("Elimina versione")} onClick={() => remove(v)}>
                     <Trash2 className="size-4" />
                   </button>
                 </li>

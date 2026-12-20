@@ -81,7 +81,6 @@
   "Indisponibilità, giorni liberi, limiti di ore: le bozze cercano di rispettarle e segnalano quelle che non ci riescono.": "Unavailability, days off, limits on periods: drafts try to keep them and warn about the ones they cannot.",
   "Inizio": "Start",
   "Inizio ora {n}": "Start of period {n}",
-  "Inviato all'AI:": "Sent to the AI:",
   "I plessi, con l'orario delle campanelle.": "The sites, with their bell schedule.",
   "Istituto comprensivo di Valfiorita (demo)": "Valfiorita comprehensive institute (demo)",
   "Istituto ripristinato dal backup.": "Institute restored from the backup.",
@@ -229,5 +228,11 @@
   "Aggiungi 1 regola": "Add 1 rule",
   "Aggiungi 1 docente": "Add 1 teacher",
   "Parti dall'orario definitivo e cambia il meno possibile (cambi durante l'anno)": "Start from the final timetable and change as little as possible (changes during the year)",
-  "Le lezioni si spostano solo se serve (una regola nuova, una lezione nuova), il meno possibile.": "Lessons move only when needed (a new rule, a new lesson), as little as possible."
+  "Le lezioni si spostano solo se serve (una regola nuova, una lezione nuova), il meno possibile.": "Lessons move only when needed (a new rule, a new lesson), as little as possible.",
+  "Inviato a {model}:": "Sent to {model}:",
+  "Modello dell'AI": "AI model",
+  "{name} (consigliato)": "{name} (recommended)",
+  "Altro modello di OpenRouter…": "Another OpenRouter model…",
+  "Nome del modello su OpenRouter": "Model name on OpenRouter",
+  "Il consigliato è veloce ed economico (pochi centesimi ogni cento richieste). Se il modello scelto non risponde, OpenRouter prova con un altro.": "The recommended one is fast and cheap (a few cents per hundred requests). If the chosen model does not answer, OpenRouter tries another one."
 }

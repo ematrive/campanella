@@ -19,6 +19,26 @@ use crate::error::{Error, Result};
 pub const DEFAULT_URL: &str = "https://openrouter.ai/api/v1";
 pub const MODEL: &str = "anthropic/claude-haiku-5.5";
 pub const FALLBACK: &str = "google/gemini-3.5-flash-lite";
+/// The models offered in Settings (OpenRouter ids and names; all answer with a JSON schema). The
+/// first is the default; any other OpenRouter id can be written by hand.
+pub const MODELS: &[(&str, &str)] = &[
+    (MODEL, "Claude Haiku 5.5 (Anthropic)"),
+    (FALLBACK, "Gemini 3.5 Flash Lite (Google)"),
+    ("openai/gpt-5.6-luna", "GPT-5.6 Luna (OpenAI)"),
+    ("mistralai/mistral-5-flash", "Mistral 5 Flash (Mistral AI)"),
+    ("anthropic/claude-sonnet-5.5", "Claude Sonnet 5.5 (Anthropic)"),
+];
+
+/// The model to use: `chosen` if it looks like an OpenRouter id ("vendor/name"), else the default.
+pub fn model(chosen: Option<&str>) -> Result<String> {
+    let Some(m) = chosen.map(str::trim).filter(|m| !m.is_empty()) else { return Ok(MODEL.to_string()) };
+    let ok = m.split_once('/').is_some_and(|(a, b)| !a.is_empty() && !b.is_empty())
+        && m.chars().all(|c| c.is_ascii_alphanumeric() || "/-_.:~".contains(c));
+    if !ok {
+        return Err(err!("«{}» non è un modello di OpenRouter (si scrive come anthropic/claude-haiku-5.5)", "“{}” is not an OpenRouter model (it is written like anthropic/claude-haiku-5.5)", m));
+    }
+    Ok(m.to_string())
+}
 
 /// Where the OpenRouter key is kept: the system keychain in the app, memory in the tests.
 pub trait Secrets: Send + Sync {
@@ -156,7 +176,8 @@ pub fn body(p: &Problem, teacher: &str, sent: &str, model: &str) -> Value {
     let user = format!("Orari delle lezioni di [DOCENTE]:\n{}\n\nRichiesta:\n{sent}", bells(p, teacher));
     json!({
         "model": model,
-        "models": [model, FALLBACK],
+        // If the chosen model does not answer, OpenRouter tries another one.
+        "models": [model, if model == MODEL { FALLBACK } else { MODEL }],
         "messages": [{ "role": "system", "content": SYSTEM }, { "role": "user", "content": user }],
         "response_format": { "type": "json_schema", "json_schema": { "name": "regole", "strict": false, "schema": schema() } },
         "provider": { "data_collection": "deny" },
@@ -310,5 +331,20 @@ mod tests {
         assert!(user.contains("- Plesso Torre: lunedì, mercoledì: 8:10–9:10"), "{user}");
         assert!(user.ends_with("[DOCENTE] il sabato non può"));
         assert!(!b.to_string().contains("Sarti"));
+        assert_eq!(b["models"], json!([MODEL, FALLBACK]));
+        let b = body(&p, "sarti", &sent, "openai/gpt-5.6-luna");
+        assert_eq!(b["model"], "openai/gpt-5.6-luna");
+        assert_eq!(b["models"], json!(["openai/gpt-5.6-luna", MODEL]));
+    }
+
+    #[test]
+    fn the_model_is_an_openrouter_id() {
+        assert_eq!(model(None).unwrap(), MODEL);
+        assert_eq!(model(Some("  ")).unwrap(), MODEL);
+        assert_eq!(model(Some(" mistralai/mistral-5-flash ")).unwrap(), "mistralai/mistral-5-flash");
+        assert_eq!(model(Some("~anthropic/claude-haiku-latest")).unwrap(), "~anthropic/claude-haiku-latest");
+        assert!(model(Some("haiku")).is_err());
+        assert!(model(Some("anthropic/claude haiku")).is_err());
+        assert!(MODELS.iter().all(|(id, _)| model(Some(id)).is_ok()));
     }
 }

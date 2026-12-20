@@ -35,6 +35,10 @@ Rules are edited (the pencil) and deleted (the bin). The list can be filtered by
 
 **Write in plain words** turns a request written as the teacher would say it into rules, with the help of an artificial intelligence (through OpenRouter). It needs an OpenRouter key, entered once in **Settings**: it stays in the computer's keychain.
 
+In the same **Settings** you choose the **AI model**. The recommended one (Claude Haiku) is fast and cheap: a few cents per hundred requests. There are also models by Google, OpenAI and Mistral or, with **Another OpenRouter model…**, the name of any OpenRouter model (for example `anthropic/claude-sonnet-5.5`). If the chosen model does not answer, OpenRouter tries another one. The choice stays on that computer.
+
+![Key and model in Settings](img/impostazioni-ai.png)
+
 1. Choose the teacher and write the request, for example "cannot come before 10 on Monday and would like Saturday off".
 2. **Propose rules**: Campanella shows the proposed rules, already in words, and what it could not turn into a rule.
 3. Untick the ones you do not want, choose how much each counts and press **Add**. The original sentence stays as the rule's note.

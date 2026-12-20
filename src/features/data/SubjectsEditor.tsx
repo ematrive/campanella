@@ -201,10 +201,10 @@ export function SubjectsEditor({ problem: p, save, classId, setClassId }: { prob
                     .join(" · ")}
                 </td>
                 <td className="text-right whitespace-nowrap">
-                  <button className="btn btn-sm" title={t("Modifica")} onClick={() => setEditing({ a, isNew: false })}>
+                  <button className="btn btn-sm btn-icon" title={t("Modifica")} onClick={() => setEditing({ a, isNew: false })}>
                     <Pencil className="size-4" />
                   </button>{" "}
-                  <button className="btn btn-sm" title={t("Elimina materia")} onClick={() => remove(a)}>
+                  <button className="btn btn-sm btn-icon" title={t("Elimina materia")} onClick={() => remove(a)}>
                     <Trash2 className="size-4" />
                   </button>
                 </td>

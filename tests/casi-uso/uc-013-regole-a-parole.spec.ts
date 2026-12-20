@@ -11,11 +11,15 @@ test("UC-013 Le regole scritte a parole, trasformate dall'AI", async ({ page, ap
     await expect(page.getByRole("button", { name: T("Proponi le regole") })).toBeDisabled();
     await page.getByRole("button", { name: T("Annulla") }).click();
   });
-  await test.step("2. In Impostazioni si inserisce la chiave (va nel portachiavi)", async () => {
+  await test.step("2. In Impostazioni si inserisce la chiave (va nel portachiavi) e si sceglie il modello", async () => {
     await page.getByTitle(T("Impostazioni")).click();
     await page.getByLabel(T("Chiave di OpenRouter (regole scritte a parole)")).fill("chiave-di-prova");
     await page.getByRole("button", { name: T("Salva") }).click();
     await expect(page.getByText(T("Chiave inserita."))).toBeVisible();
+    const model = page.getByLabel(T("Modello dell'AI"));
+    await expect(model).toHaveValue("anthropic/claude-haiku-5.5");
+    await model.selectOption("mistralai/mistral-5-flash");
+    await shot("impostazioni-ai");
     await page.getByRole("button", { name: T("Chiudi"), exact: true }).click();
   });
   await test.step("3. Docente e richiesta come la direbbe lui: l'AI propone le regole", async () => {
@@ -30,7 +34,9 @@ test("UC-013 Le regole scritte a parole, trasformate dall'AI", async ({ page, ap
   });
   await test.step("4. All'AI non arrivano i nomi: l'app mostra cosa ha inviato", async () => {
     await expect(page.locator("[data-ai-answer]")).toContainText("[DOCENTE]");
+    await expect(page.locator("[data-ai-answer]")).toContainText(T("Inviato a {model}:", { model: "mistralai/mistral-5-flash" }));
     const sent = app.aiRequests().at(-1)!;
+    expect(sent.body.model).toBe("mistralai/mistral-5-flash");
     const text = JSON.stringify(sent.body);
     expect(text).not.toContain("Bellandi");
     expect(text).not.toContain("Anna");
@@ -55,5 +61,36 @@ test("UC-013 Le regole scritte a parole, trasformate dall'AI", async ({ page, ap
     await page.getByLabel(T("Cosa chiede")).fill(sentence);
     await page.getByRole("button", { name: T("Proponi le regole") }).click();
     await expect(page.getByText(L("OpenRouter rifiuta la chiave", "OpenRouter refuses the key"))).toBeVisible();
+  });
+  await test.step("A1. Un altro modello di OpenRouter, scritto a mano: un nome non valido è rifiutato", async () => {
+    await page.getByRole("button", { name: T("Annulla") }).click();
+    await page.getByTitle(T("Impostazioni")).click();
+    await page.getByRole("button", { name: T("Togli la chiave") }).click();
+    await page.getByLabel(T("Chiave di OpenRouter (regole scritte a parole)")).fill("chiave-di-prova");
+    await page.getByRole("button", { name: T("Salva") }).click();
+    await page.getByLabel(T("Modello dell'AI")).selectOption({ label: T("Altro modello di OpenRouter…") });
+    const name = page.getByLabel(T("Nome del modello su OpenRouter"));
+    await name.fill("mistral");
+    await name.blur();
+    await page.getByRole("button", { name: T("Chiudi"), exact: true }).click();
+    await page.getByRole("button", { name: T("Scrivi a parole") }).click();
+    await page.getByRole("dialog").getByLabel(T("Docente")).selectOption({ label: "Anna Bellandi" });
+    await page.getByLabel(T("Cosa chiede")).fill(sentence);
+    const before = app.aiRequests().length;
+    await page.getByRole("button", { name: T("Proponi le regole") }).click();
+    await expect(page.getByText(L("«mistral» non è un modello di OpenRouter", "“mistral” is not an OpenRouter model"))).toBeVisible();
+    expect(app.aiRequests().length).toBe(before);
+    await page.getByRole("button", { name: T("Annulla") }).click();
+    await page.getByTitle(T("Impostazioni")).click();
+    await expect(page.getByLabel(T("Nome del modello su OpenRouter"))).toHaveValue("mistral");
+    await page.getByLabel(T("Nome del modello su OpenRouter")).fill("google/gemini-3.8-flash");
+    await page.getByLabel(T("Nome del modello su OpenRouter")).blur();
+    await page.getByRole("button", { name: T("Chiudi"), exact: true }).click();
+    await page.getByRole("button", { name: T("Scrivi a parole") }).click();
+    await page.getByRole("dialog").getByLabel(T("Docente")).selectOption({ label: "Anna Bellandi" });
+    await page.getByLabel(T("Cosa chiede")).fill(sentence);
+    await page.getByRole("button", { name: T("Proponi le regole") }).click();
+    await expect(page.locator("[data-proposal]")).toHaveCount(1);
+    expect(app.aiRequests().at(-1)!.body.model).toBe("google/gemini-3.8-flash");
   });
 });

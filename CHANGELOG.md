@@ -7,7 +7,7 @@ Prima versione di prova.
 - Un file per istituto, con i suoi anni scolastici; nuovo anno con la copia dei dati del precedente.
 - Scuola di esempio per provare l'app: un comprensivo con infanzia, primaria e secondaria in due paesi.
 - Inserimento dei dati: plessi con la loro campanella, docenti (anche incollando un elenco), classi, materie, palestre e laboratori, tempi di viaggio tra plessi.
-- Regole dei docenti con i moduli, oppure scritte a parole e trasformate dall'AI (OpenRouter), con i nomi tolti prima dell'invio e la conferma prima di aggiungerle. La chiave resta nel portachiavi del sistema.
+- Regole dei docenti con i moduli, oppure scritte a parole e trasformate dall'AI (OpenRouter), con i nomi tolti prima dell'invio e la conferma prima di aggiungerle. La chiave resta nel portachiavi del sistema; il modello si sceglie nelle Impostazioni (consigliato Claude Haiku 5.5, oppure qualsiasi modello di OpenRouter).
 - Generazione di più bozze con CP-SAT (OR-Tools), in background, con avanzamento e pulsante «Ferma».
 - Avvisi bloccanti, gravi e lievi per ogni bozza; scelta dell'orario definitivo.
 - Orario per classe e per docente (con il plesso di ogni lezione), stampa e PDF di una classe, di tutte le classi, di tutti i docenti.

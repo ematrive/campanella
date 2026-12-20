@@ -455,7 +455,8 @@ impl App {
             // ---------- AI ----------
             "ai_status" => {
                 let key = self.config.secrets.get()?;
-                Ok(json!({ "configured": key.is_some_and(|k| !k.trim().is_empty()), "model": ai::MODEL }))
+                let models: Vec<Value> = ai::MODELS.iter().map(|(id, name)| json!({ "id": id, "name": name })).collect();
+                Ok(json!({ "configured": key.is_some_and(|k| !k.trim().is_empty()), "model": ai::MODEL, "models": models }))
             }
             "ai_key_set" => {
                 let key: Option<String> = arg(args, "key")?;
@@ -468,6 +469,7 @@ impl App {
                 let year: i64 = arg(args, "year")?;
                 let teacher: String = arg(args, "teacher")?;
                 let text: String = arg(args, "text")?;
+                let model = ai::model(arg::<Option<String>>(args, "model")?.as_deref())?;
                 if text.trim().is_empty() {
                     return Err(err!("scrivi la richiesta del docente", "write the teacher's request"));
                 }
@@ -477,9 +479,10 @@ impl App {
                     return Err(err!("docente non trovato", "teacher not found"));
                 }
                 let sent = ai::anonymize(&text, &problem, &teacher);
-                let answer = ai::ask(&self.config.ai_url, &key, &ai::body(&problem, &teacher, &sent, ai::MODEL))?;
+                let answer = ai::ask(&self.config.ai_url, &key, &ai::body(&problem, &teacher, &sent, &model))?;
                 let mut out = ai::propose(&problem, &teacher, &text, &ai::answer_json(&answer)?)?;
                 out["sent"] = json!(sent);
+                out["model"] = json!(model);
                 Ok(out)
             }
 

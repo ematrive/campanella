@@ -35,6 +35,10 @@ Le regole si modificano (la matita) e si eliminano (il cestino). L'elenco si pu�
 
 **Scrivi a parole** trasforma una richiesta scritta come la direbbe il docente in regole, con l'aiuto di un'intelligenza artificiale (tramite OpenRouter). Serve una chiave di OpenRouter, da inserire una volta in **Impostazioni**: resta nel portachiavi del computer.
 
+Nelle stesse **Impostazioni** si sceglie il **modello dell'AI**. Quello consigliato (Claude Haiku) è veloce ed economico: pochi centesimi ogni cento richieste. In alternativa ci sono modelli di Google, OpenAI e Mistral, oppure, con **Altro modello di OpenRouter…**, il nome di un qualsiasi modello di OpenRouter (per esempio `anthropic/claude-sonnet-5.5`). Se il modello scelto non risponde, OpenRouter ne prova un altro. La scelta resta su quel computer.
+
+![Chiave e modello nelle Impostazioni](img/impostazioni-ai.png)
+
 1. Scegli il docente e scrivi la richiesta, per esempio «il lunedì non può prima delle 10 e vorrebbe il sabato libero».
 2. **Proponi le regole**: Campanella mostra le regole proposte, già in parole, e quello che non è riuscito a trasformare in regola.
 3. Togli la spunta a quelle che non vuoi, scegli quanto conta ciascuna e premi **Aggiungi**. La frase originale resta come nota della regola.

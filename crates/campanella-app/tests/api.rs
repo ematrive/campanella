@@ -483,13 +483,23 @@ fn rules_from_a_sentence() {
     assert!(fails(&a, "ai_rules", ask.clone()).contains("rifiuta la chiave"));
     ok(&a, "ai_key_set", json!({ "key": " giusta " }));
     assert_eq!(ok(&a, "ai_status", Value::Null)["configured"], true);
-    let r = ok(&a, "ai_rules", ask);
+    assert_eq!(ok(&a, "ai_status", Value::Null)["models"][0]["id"], "anthropic/claude-haiku-5.5");
+    let r = ok(&a, "ai_rules", ask.clone());
+    assert_eq!(r["model"], "anthropic/claude-haiku-5.5");
     assert_eq!(r["sent"], "La [DOCENTE] vorrebbe il venerdì libero");
     assert_eq!(r["rules"][0]["text"]["it"], "Anna Bellandi: il venerdì libero");
     assert_eq!(r["rules"][0]["weight"], "high");
+    // Another model, chosen in Settings; a name that is not an OpenRouter id is refused here.
+    let mut other = ask.clone();
+    other["model"] = json!("mistralai/mistral-5-flash");
+    assert_eq!(ok(&a, "ai_rules", other.clone())["model"], "mistralai/mistral-5-flash");
+    other["model"] = json!("mistral");
+    assert!(fails(&a, "ai_rules", other).contains("non è un modello di OpenRouter"));
     let bodies = seen.lock().unwrap();
-    assert_eq!(bodies.len(), 2);
+    assert_eq!(bodies.len(), 3);
     assert!(!bodies[1].1.contains("Bellandi") && !bodies[1].1.contains("Anna"));
+    let sent: Value = serde_json::from_str(&bodies[2].1).unwrap();
+    assert_eq!(sent["model"], "mistralai/mistral-5-flash");
     ok(&a, "ai_key_set", json!({ "key": null }));
     assert_eq!(ok(&a, "ai_status", Value::Null)["configured"], false);
 }
