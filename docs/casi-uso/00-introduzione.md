@@ -91,5 +91,6 @@ pnpm docs:screenshots                                 # le immagini del manuale 
 | [UC-018](UC-018-rigenerare-alcuni.md) | Un cambio durante l'anno: nuove bozze che cambiano il meno possibile | Durante l'anno |
 | [UC-019](UC-019-novita.md) | Le novità dopo un aggiornamento | Aiuto |
 | [UC-020](UC-020-richieste-di-tutti.md) | Le richieste di tutti i docenti in una volta | Regole |
+| [UC-021](UC-021-risolvere-avvisi.md) | Risolvere gli avvisi: rimedi verificati e spiegazione | Orario |
 
-Totale: 20 casi d'uso, tutti automatizzati.
+Totale: 21 casi d'uso, tutti automatizzati.

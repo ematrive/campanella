@@ -20,6 +20,7 @@ use serde_json::{Value, json};
 
 use crate::ai::{self, Secrets};
 use crate::backup;
+use crate::remedies;
 use crate::err;
 use crate::error::Result;
 use crate::store::Store;
@@ -70,6 +71,21 @@ pub struct App {
     school: Arc<Mutex<Option<Store>>>,
     job: Arc<Mutex<Job>>,
     cancel: Arc<AtomicBool>,
+    remedies: Arc<Mutex<RemedyJob>>,
+}
+
+/// The search for remedies running in the background (one at a time, not with a generation).
+#[derive(Debug, Default, Clone)]
+pub struct RemedyJob {
+    pub running: bool,
+    pub year: Option<i64>,
+    /// Tries done, of `total`.
+    pub done: usize,
+    pub total: usize,
+    pub cancelled: bool,
+    pub error: Option<crate::error::Error>,
+    /// The tries that help, best first.
+    pub found: Vec<remedies::Remedy>,
 }
 
 fn arg<T: for<'de> Deserialize<'de>>(args: &Value, name: &str) -> Result<T> {
@@ -87,7 +103,7 @@ fn counts(r: &Report) -> Value {
 
 impl App {
     pub fn new(config: Config) -> App {
-        App { config, school: Arc::new(Mutex::new(None)), job: Arc::new(Mutex::new(Job::default())), cancel: Arc::new(AtomicBool::new(false)) }
+        App { config, school: Arc::new(Mutex::new(None)), job: Arc::new(Mutex::new(Job::default())), cancel: Arc::new(AtomicBool::new(false)), remedies: Arc::new(Mutex::new(RemedyJob::default())) }
     }
 
     pub fn engine_name(&self) -> &'static str {
@@ -241,6 +257,40 @@ impl App {
                     j.elapsed_ms = t.elapsed().as_millis();
                 }
                 Ok(serde_json::to_value(j)?)
+            }
+            "remedies_start" => self.remedies_start(args),
+            "remedies_status" => {
+                let j = self.remedies.lock().unwrap();
+                Ok(json!({ "running": j.running, "year": j.year, "done": j.done, "total": j.total, "cancelled": j.cancelled, "error": j.error, "found": j.found }))
+            }
+            "remedies_cancel" => {
+                self.cancel.store(true, Ordering::Relaxed);
+                Ok(Value::Null)
+            }
+            // A remedy found: its rule one step lighter in the data, its timetable a new draft.
+            "remedies_apply" => {
+                let year: i64 = arg(args, "year")?;
+                let index: usize = arg(args, "index")?;
+                let r = {
+                    let j = self.remedies.lock().unwrap();
+                    if j.running || j.year != Some(year) {
+                        return Err(err!("rimedio non trovato: cercali di nuovo", "remedy not found: search again"));
+                    }
+                    j.found.get(index).cloned().ok_or_else(|| err!("rimedio non trovato: cercali di nuovo", "remedy not found: search again"))?
+                };
+                let engine = self.engine_name();
+                let id = self.with(|s| {
+                    if let (Some(c), Some(to)) = (&r.constraint, r.to) {
+                        let mut problem = s.year(year)?.1;
+                        for x in problem.constraints.iter_mut().filter(|x| &x.id == c) {
+                            x.weight = to;
+                        }
+                        s.save_problem(year, &problem)?;
+                    }
+                    s.add_draft(year, engine, 0, 0, &r.timetable)
+                })?;
+                self.remedies.lock().unwrap().found.clear();
+                Ok(json!({ "draft": id }))
             }
             "generate_cancel" => {
                 self.cancel.store(true, Ordering::Relaxed);
@@ -510,6 +560,37 @@ impl App {
                 Ok(out)
             }
 
+            // The warnings of the final timetable (or a draft) explained in plain words, with the
+            // remedies already found; names leave as codes.
+            "ai_explain" => {
+                let year: i64 = arg(args, "year")?;
+                let draft: Option<i64> = arg(args, "draft")?;
+                let lang: String = arg::<Option<String>>(args, "lang")?.unwrap_or_else(|| "it".into());
+                let model = ai::model(arg::<Option<String>>(args, "model")?.as_deref())?;
+                let key = self.ai_key()?;
+                let (problem, timetable) = self.with(|s| {
+                    let (_, p, fin, _) = s.year(year)?;
+                    let t = match draft {
+                        Some(id) => Some(s.draft(id)?.timetable),
+                        None => fin,
+                    };
+                    Ok((p, t))
+                })?;
+                let timetable = timetable.ok_or_else(|| err!("non c'è un orario definitivo", "there is no final timetable"))?;
+                let report = report_of(&problem, &timetable);
+                let found = {
+                    let j = self.remedies.lock().unwrap();
+                    if j.year == Some(year) && !j.running { j.found.clone() } else { Vec::new() }
+                };
+                let ps = ai::Pseudonyms::new(&problem);
+                let sent = ai::explain_message(&problem, &report, &found, &ps);
+                let answer = ai::complete(&self.config.ai_url, &key, &ai::explain_body(&sent, &lang, &model))?;
+                let mut out = ai::explain_answer(&ps, &answer);
+                out["sent"] = json!(sent);
+                out["model"] = json!(model);
+                Ok(out)
+            }
+
             // ---------- printing ----------
             // The page is written to a temporary file; the Tauri app opens it in the browser,
             // which prints it (or saves it as PDF).
@@ -527,6 +608,73 @@ impl App {
 
             _ => Err(err!("comando sconosciuto: {}", "unknown command: {}", cmd)),
         }
+    }
+
+    /// Starts the search for remedies on the final timetable (or a draft): `seconds` of solver
+    /// time for each try (see `remedies.rs`).
+    fn remedies_start(&self, args: &Value) -> Result<Value> {
+        let year: i64 = arg(args, "year")?;
+        let draft: Option<i64> = arg(args, "draft")?;
+        let seconds: u64 = arg::<Option<u64>>(args, "seconds")?.unwrap_or(10).clamp(1, 120);
+        let (problem, base) = self.with(|s| {
+            let (_, p, fin, _) = s.year(year)?;
+            let base = match draft {
+                Some(id) => Some(s.draft(id)?.timetable),
+                None => fin,
+            };
+            Ok((p, base))
+        })?;
+        let base = base.ok_or_else(|| err!("non c'è un orario definitivo", "there is no final timetable"))?;
+        let before = report_of(&problem, &base);
+        if before.count(Severity::Blocking) + before.count(Severity::Serious) == 0 {
+            return Err(err!("non ci sono avvisi bloccanti o gravi da risolvere", "there are no blocking or serious warnings to solve"));
+        }
+        if self.job.lock().unwrap().running {
+            return Err(err!("aspetta la fine della generazione", "wait for the generation to end"));
+        }
+        let tries: Vec<Option<remedies::Candidate>> = std::iter::once(None).chain(remedies::candidates(&problem, &before).into_iter().map(Some)).collect();
+        {
+            let mut j = self.remedies.lock().unwrap();
+            if j.running {
+                return Err(err!("c'è già una ricerca in corso", "a search is already running"));
+            }
+            *j = RemedyJob { running: true, year: Some(year), total: tries.len(), ..RemedyJob::default() };
+        }
+        self.cancel.store(false, Ordering::Relaxed);
+        let (job, cancel, config) = (self.remedies.clone(), self.cancel.clone(), self.config.clone());
+        let use_cpsat = self.engine_name() == "cp-sat";
+        std::thread::spawn(move || {
+            let engine: Box<dyn Engine> = if use_cpsat {
+                let mut e = CpSat::new(config.sat_runner.clone().unwrap(), Self::workers(), config.work_dir.clone());
+                e.cancel = cancel.clone();
+                Box::new(e)
+            } else {
+                Box::new(Pumpkin { cancel: cancel.clone() })
+            };
+            let mut found = Vec::new();
+            for (i, c) in tries.iter().enumerate() {
+                if cancel.load(Ordering::Relaxed) {
+                    break;
+                }
+                if let Some(r) = remedies::try_one(&problem, &base, &before, c.as_ref(), engine.as_ref(), seconds, &mut || !cancel.load(Ordering::Relaxed))
+                    && r.helps()
+                {
+                    found.push(r);
+                }
+                job.lock().unwrap().done = i + 1;
+            }
+            // Changing a rule is worth it only if it does better than solving again with the
+            // same rules.
+            if let Some(same) = found.iter().find(|r| r.constraint.is_none()).map(|r| (r.after.blocking, r.after.serious)) {
+                found.retain(|r| r.constraint.is_none() || (r.after.blocking, r.after.serious) < same);
+            }
+            found.sort_by_key(|r| (r.after.blocking, r.after.serious, r.after.score, r.moved));
+            let mut j = job.lock().unwrap();
+            j.running = false;
+            j.cancelled = cancel.load(Ordering::Relaxed);
+            j.found = found;
+        });
+        Ok(Value::Null)
     }
 
     fn generate_start(&self, args: &Value) -> Result<Value> {
@@ -547,6 +695,9 @@ impl App {
             return Err(crate::error::Error { it: format!("dati da correggere prima di generare: {}", i.text.it), en: format!("data to fix before generating: {}", i.text.en) });
         }
         {
+            if self.remedies.lock().unwrap().running {
+                return Err(err!("aspetta la fine della ricerca dei rimedi", "wait for the search for remedies to end"));
+            }
             let mut j = self.job.lock().unwrap();
             if j.running {
                 return Err(err!("c'è già una generazione in corso", "a generation is already running"));

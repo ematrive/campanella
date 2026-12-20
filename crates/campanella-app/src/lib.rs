@@ -5,4 +5,5 @@ pub mod ai;
 pub mod api;
 pub mod backup;
 pub mod error;
+pub mod remedies;
 pub mod store;

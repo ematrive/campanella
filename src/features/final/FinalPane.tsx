@@ -1,7 +1,7 @@
 // The final timetable of a year: seen, printed, edited by hand (with undo), and its history:
 // the versions kept before each mid-year change, which can be seen, printed or restored.
 import { ask } from "@tauri-apps/plugin-dialog";
-import { ArrowLeft, History, Pencil, RotateCcw, Save, Trash2, Undo2 } from "lucide-react";
+import { ArrowLeft, History, LifeBuoy, Pencil, RotateCcw, Save, Trash2, Undo2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { t } from "../../i18n";
 import { api, type Timetable, type Version, type VersionRow, type Year } from "../../lib/api";
@@ -10,6 +10,7 @@ import { toast } from "../../lib/toast";
 import { when } from "../drafts/Drafts";
 import { TimetablePane } from "../timetable/TimetablePane";
 import { CountBadges } from "../timetable/Warnings";
+import { WarningsHelp } from "../warnings/WarningsHelp";
 
 export function FinalPane({ year, school, onChanged, onClear, onDrafts }: { year: Year; school: string; onChanged: () => Promise<void>; onClear: () => void; onDrafts: () => void }) {
   const [editing, setEditing] = useState(false);
@@ -17,6 +18,7 @@ export function FinalPane({ year, school, onChanged, onClear, onDrafts }: { year
   const [history, setHistory] = useState<VersionRow[] | null>(null);
   const [viewing, setViewing] = useState<Version | null>(null);
   const [naming, setNaming] = useState<string | null>(null);
+  const [help, setHelp] = useState(false);
   const fin = year.final;
 
   useEffect(() => {
@@ -115,6 +117,11 @@ export function FinalPane({ year, school, onChanged, onClear, onDrafts }: { year
             <h2 className="text-lg font-semibold">{t("Orario definitivo {name}", { name: year.name })}</h2>
             <CountBadges counts={fin.counts} />
             <div className="flex-1" />
+            {fin.counts.blocking + fin.counts.serious > 0 && !editing && (
+              <button className="btn" onClick={() => setHelp(true)}>
+                <LifeBuoy className="size-4" /> {t("Risolvi gli avvisi")}
+              </button>
+            )}
             {editing && (
               <button className="btn" disabled={!undo.length} onClick={back} title={t("Annulla l'ultima modifica")}>
                 <Undo2 className="size-4" /> {t("Annulla modifica")}
@@ -147,6 +154,19 @@ export function FinalPane({ year, school, onChanged, onClear, onDrafts }: { year
             </button>
           </div>
         </div>
+      )}
+
+      {help && (
+        <WarningsHelp
+          year={year}
+          draft={null}
+          onClose={() => setHelp(false)}
+          onApplied={async () => {
+            setHelp(false);
+            await onChanged();
+            onDrafts();
+          }}
+        />
       )}
 
       {naming !== null && (

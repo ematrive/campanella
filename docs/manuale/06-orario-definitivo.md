@@ -12,6 +12,20 @@ Gli avvisi dell'orario definitivo sono sempre aggiornati: se cambiano i dati (pe
 
 Per ritoccare l'orario a mano, conservarne le versioni o sostituire un docente, vedi [Durante l'anno](07-durante-l-anno.md).
 
+## Risolvere gli avvisi
+
+Se l'orario ha avvisi bloccanti o gravi, **Risolvi gli avvisi** (nell'orario definitivo e in ogni bozza) aiuta a capire cosa fare.
+
+**Cerca rimedi** prova da solo, senza AI: prima ricalcola l'orario con le stesse regole partendo da quello attuale, poi alleggerisce una alla volta le regole coinvolte (da obbligatoria a importante, da importante a preferenza) e ricalcola ogni volta. Ci vogliono una decina di secondi a prova. Restano solo i cambi che migliorano davvero (un cambio di regola solo se fa meglio del semplice ricalcolo), ognuno con gli avvisi prima e dopo, quante lezioni si spostano, cosa si risolve e cosa si perde in cambio.
+
+![I rimedi verificati](img/rimedi.png)
+
+**Applica** cambia la regola e salva l'orario trovato come nuova bozza: lo trovi in **Bozze**, da guardare e scegliere come definitivo se ti convince. L'orario definitivo non cambia da solo. Prima di applicare un rimedio che alleggerisce la regola di un docente, è meglio parlarne con lui.
+
+**Spiega gli avvisi** chiede all'AI di spiegare a parole perché ci sono gli avvisi e cosa puoi fare, tenendo conto dei rimedi già trovati. Serve la chiave di OpenRouter (vedi [Le regole dei docenti](04-regole.md)). All'AI arrivano gli avvisi, le regole dei docenti coinvolti e gli orari delle campanelle, con i docenti al posto dei nomi come codici (D1, D2…); i nomi tornano al loro posto sul tuo computer.
+
+![La spiegazione degli avvisi](img/spiegazione-avvisi.png)
+
 ## Consultare l'orario
 
 - **Classi** o **Docenti**: scegli come guardare l'orario.

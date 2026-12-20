@@ -1,6 +1,6 @@
 // Drafts of a school year: generate them (in the background, with progress), compare them,
 // choose the final one.
-import { Check, Loader2, Play, Square, Trash2, Wand2 } from "lucide-react";
+import { Check, LifeBuoy, Loader2, Play, Square, Trash2, Wand2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { locale, t } from "../../i18n";
@@ -8,6 +8,7 @@ import { api, tx, type Draft, type DraftRow, type Info, type Job, type Year } fr
 import { toast } from "../../lib/toast";
 import { TimetablePane } from "../timetable/TimetablePane";
 import { CountBadges, Warnings } from "../timetable/Warnings";
+import { WarningsHelp } from "../warnings/WarningsHelp";
 
 const SECONDS = [10, 30, 60, 120, 300];
 const PREFS = "campanella:generate";
@@ -32,6 +33,7 @@ export function Drafts({ year, school, info, onChanged }: { year: Year; school: 
   const [tab, setTab] = useState<"timetable" | "warnings">("timetable");
   // Mid-year: start from the final timetable and change as little as possible.
   const [keep, setKeep] = useState(false);
+  const [help, setHelp] = useState(false);
   const wasRunning = useRef(false);
 
   const load = useCallback(async () => {
@@ -228,6 +230,11 @@ export function Drafts({ year, school, info, onChanged }: { year: Year; school: 
                 <h2 className="text-lg font-semibold">{t("Bozza {n}", { n: rank(draft.id) })}</h2>
                 <CountBadges counts={draft.counts} />
                 <div className="flex-1" />
+                {draft.counts.blocking + draft.counts.serious > 0 && (
+                  <button className="btn" onClick={() => setHelp(true)}>
+                    <LifeBuoy className="size-4" /> {t("Risolvi gli avvisi")}
+                  </button>
+                )}
                 <button className="btn btn-primary" disabled={year.final?.draft === draft.id} onClick={() => choose(draft.id)}>
                   <Check className="size-4" /> {year.final?.draft === draft.id ? t("È l'orario definitivo") : t("Scegli come definitivo")}
                 </button>
@@ -258,6 +265,18 @@ export function Drafts({ year, school, info, onChanged }: { year: Year; school: 
         <p className="flex items-center gap-2 text-sm text-zinc-500">
           <Play className="size-4" /> {t("Premi «Genera bozze» per cominciare.")}
         </p>
+      )}
+      {help && draft && (
+        <WarningsHelp
+          year={year}
+          draft={draft.id}
+          onClose={() => setHelp(false)}
+          onApplied={async () => {
+            setHelp(false);
+            await load();
+            onChanged();
+          }}
+        />
       )}
     </div>
   );

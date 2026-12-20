@@ -537,6 +537,11 @@ fn fake_openrouter() -> (String, Seen) {
                     }
                     json!({ "requests": requests, "unassigned": unassigned })
                 }
+                // Echoes the first code it finds, to check that it comes back as a name.
+                "spiegazione" => {
+                    let code = user.split(|c: char| !c.is_alphanumeric()).find(|w| w.len() > 1 && w.starts_with('D') && w[1..].chars().all(|x| x.is_ascii_digit())).unwrap_or("nessuno").to_string();
+                    json!({ "summary": format!("Riguarda {code}."), "items": [{ "warning": format!("{code} ha un problema"), "why": "perché sì", "advice": format!("parlane con {code}") }] })
+                }
                 other => json!({ "error": format!("non previsto: {other}") }),
             };
             let answer = json!({ "choices": [{ "message": { "content": content.to_string() } }] });
@@ -579,4 +584,79 @@ fn rules_for_many_teachers_at_once() {
     assert_eq!(r["unassigned"], json!(["Mario Bianchi: il venerdì libero"]));
     assert!(r["sent"].as_str().unwrap().contains("Mario Bianchi"));
     assert!(fails(&a, "ai_rules_batch", json!({ "year": year, "text": " " })).contains("incolla"));
+}
+
+fn wait_remedies(a: &App) -> Value {
+    let t = Instant::now();
+    loop {
+        let st = ok(a, "remedies_status", Value::Null);
+        if st["running"] == false {
+            return st;
+        }
+        assert!(t.elapsed() < Duration::from_secs(120), "{st}");
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+/// A mandatory rule that cannot be kept (Rossi off on Monday, with six lessons in two days of
+/// three): the remedy makes it important, and its timetable has nothing blocking. Applied, the
+/// rule changes and the timetable becomes a draft.
+#[test]
+fn remedies_for_the_warnings() {
+    let dir = tempfile::tempdir().unwrap();
+    let a = app(dir.path());
+    ok(&a, "school_new", json!({ "path": dir.path().join("ic.campanella"), "name": "IC" }));
+    let year = ok(&a, "year_new", json!({ "name": "2026/27" }))["id"].clone();
+    let mut p = tiny();
+    p["constraints"] = json!([{ "id": "r1", "weight": "hard", "rule": { "type": "unavailable", "teacher": "t1", "day": 0, "from": null, "to": null }, "note": "" }]);
+    ok(&a, "year_save", json!({ "id": year, "problem": p }));
+    assert!(fails(&a, "remedies_start", json!({ "year": year })).contains("orario definitivo"));
+    ok(&a, "generate_start", json!({ "year": year, "count": 1, "seconds": 3 }));
+    wait(&a);
+    let best = ok(&a, "drafts", json!({ "year": year }))[0].clone();
+    assert!(best["counts"]["blocking"].as_u64().unwrap() > 0, "{best}");
+    ok(&a, "draft_choose", json!({ "id": best["id"] }));
+
+    ok(&a, "remedies_start", json!({ "year": year, "seconds": 3 }));
+    assert!(fails(&a, "generate_start", json!({ "year": year })).contains("rimedi"));
+    let st = wait_remedies(&a);
+    assert_eq!(st["error"], Value::Null);
+    assert_eq!(st["done"], st["total"]);
+    let found = st["found"].as_array().unwrap();
+    let i = found.iter().position(|r| r["constraint"] == "r1").unwrap_or_else(|| panic!("{st}"));
+    let r = &found[i];
+    assert_eq!((r["from"].as_str(), r["to"].as_str()), (Some("hard"), Some("high")));
+    assert_eq!(r["after"]["blocking"], 0, "{r}");
+    assert_eq!(r["rule"]["it"], "Rossi: non disponibile il lunedì");
+    assert!(r.get("timetable").is_none());
+
+    let d = ok(&a, "remedies_apply", json!({ "year": year, "index": i }))["draft"].clone();
+    let y = ok(&a, "year", json!({ "id": year }));
+    assert_eq!(y["problem"]["constraints"][0]["weight"], "high");
+    let drafts = ok(&a, "drafts", json!({ "year": year }));
+    let made = drafts.as_array().unwrap().iter().find(|x| x["id"] == d).unwrap();
+    assert_eq!(made["counts"]["blocking"], 0, "{made}");
+    // Used: a second apply needs a new search.
+    assert!(fails(&a, "remedies_apply", json!({ "year": year, "index": i })).contains("rimedio non trovato"));
+}
+
+/// The warnings explained: no names leave, the codes in the answer come back as names.
+#[test]
+fn warnings_explained() {
+    let (url, seen) = fake_openrouter();
+    let dir = tempfile::tempdir().unwrap();
+    let (a, year) = ai_app(dir.path(), &url);
+    let r = ok(&a, "ai_explain", json!({ "year": year, "lang": "it" }));
+    let body = seen.lock().unwrap()[0].clone();
+    let sent = body.to_string();
+    assert!(!sent.contains("Lombardi") && !sent.contains("Bellandi"), "{sent}");
+    assert!(sent.contains("Scrivi la risposta in italiano"));
+    let user = body["messages"][1]["content"].as_str().unwrap();
+    assert!(user.contains("Avvisi dell'orario:\n- grave: "), "{user}");
+    let summary = r["summary"].as_str().unwrap();
+    let who = summary.trim_start_matches("Riguarda ").trim_end_matches('.');
+    let y = ok(&a, "year", json!({ "id": year }));
+    assert!(y["problem"]["teachers"].as_array().unwrap().iter().any(|t| t["name"] == who), "{summary}");
+    assert_eq!(r["items"][0]["advice"], format!("parlane con {who}"));
+    assert_eq!(r["sent"], user);
 }

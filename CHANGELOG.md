@@ -3,6 +3,7 @@
 ## Non ancora rilasciata
 
 - Richieste di tutti i docenti in una volta: si incollano le risposte di un modulo, le email o gli appunti e l'AI propone le regole docente per docente (i nomi partono come codici D1, D2…).
+- Risolvi gli avvisi: Campanella prova da sola ad alleggerire una regola alla volta e ricalcola, mostrando solo i cambi che migliorano (applicabili come nuova bozza); l'AI spiega gli avvisi a parole.
 
 ## 0.1.0 — 20 dicembre 2026
 

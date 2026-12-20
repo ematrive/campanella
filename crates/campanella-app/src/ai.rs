@@ -434,6 +434,86 @@ pub fn propose_batch(p: &Problem, ps: &Pseudonyms, answer: &Value) -> Result<Val
     Ok(json!({ "requests": requests, "unassigned": unassigned }))
 }
 
+const SYSTEM_EXPLAIN: &str = "Aiuti il referente dell'orario di una scuola a capire gli avvisi dell'orario settimanale dei docenti, preparato da un programma, e a decidere cosa fare. I docenti sono indicati con codici (D1, D2…): usali così come sono. Rispondi solo con JSON secondo lo schema.
+
+`summary`: due o tre frasi su come sta l'orario nel complesso. `items`: gli avvisi più importanti (al massimo 8, i bloccanti per primi; avvisi simili insieme), ognuno con `warning` (l'avviso, in breve), `why` (perché succede, guardando le regole dei docenti coinvolti e i loro orari) e `advice` (cosa può fare il referente: parlare con il docente per alleggerire una regola, accettare l'avviso, cambiare un dato…; se il programma ha già verificato un rimedio, citalo con i suoi numeri). Linguaggio semplice, frasi brevi, niente gergo tecnico, niente invenzioni: se non sai perché, dillo.";
+
+fn explain_schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "summary": { "type": "string" },
+            "items": { "type": "array", "items": { "type": "object", "properties": { "warning": { "type": "string" }, "why": { "type": "string" }, "advice": { "type": "string" } }, "required": ["warning", "why", "advice"] } }
+        },
+        "required": ["summary", "items"]
+    })
+}
+
+fn weight_it(w: Weight) -> &'static str {
+    match w {
+        Weight::Hard => "obbligatoria",
+        Weight::High => "importante",
+        Weight::Low => "preferenza",
+    }
+}
+
+/// The message for the explanation of the warnings (names already hidden by the caller through
+/// `ps`): warnings, rules of the teachers in them, remedies already checked.
+pub fn explain_message(p: &Problem, report: &orario_core::eval::Report, found: &[crate::remedies::Remedy], ps: &Pseudonyms) -> String {
+    use orario_core::eval::Severity;
+    let sev = |s: Severity| match s {
+        Severity::Blocking => "bloccante",
+        Severity::Serious => "grave",
+        Severity::Minor => "lieve",
+    };
+    let mut bad: Vec<_> = report.violations.iter().filter(|v| v.severity >= Severity::Serious).collect();
+    bad.sort_by_key(|v| std::cmp::Reverse(v.severity));
+    let warnings: Vec<String> = bad.iter().take(40).map(|v| format!("- {}: {}", sev(v.severity), v.text.it)).collect();
+    let teachers: Vec<&String> = bad.iter().flat_map(|v| v.teachers.iter()).collect();
+    let rules: Vec<String> = p.constraints.iter().filter(|c| teachers.contains(&c.rule.teacher())).map(|c| format!("- [{}] {}", weight_it(c.weight), describe::rule(p, c).it)).collect();
+    let hours: Vec<String> = p
+        .teachers
+        .iter()
+        .filter(|t| teachers.contains(&&t.id))
+        .map(|t| {
+            let n: u32 = p.activities.iter().filter(|a| a.teachers.contains(&t.id)).map(|a| a.lessons.iter().map(|&l| l as u32).sum::<u32>()).sum();
+            format!("- {}: {n} ore di lezione a settimana, plessi: {}", t.name, sites_of(p, &t.id).iter().map(|s| p.sites.iter().find(|x| &x.id == s).map_or(s.to_string(), |x| x.name.clone())).collect::<Vec<_>>().join(", "))
+        })
+        .collect();
+    let remedies: Vec<String> = found
+        .iter()
+        .map(|r| {
+            let what = match (&r.rule, r.to) {
+                (Some(rule), Some(to)) => format!("la regola «{}» diventa {}", rule.it, weight_it(to)),
+                _ => "stesse regole, orario ricalcolato".to_string(),
+            };
+            format!("- {what}: bloccanti da {} a {}, gravi da {} a {}, {} lezioni spostate", r.before.blocking, r.after.blocking, r.before.serious, r.after.serious, r.moved)
+        })
+        .collect();
+    let none = |v: &Vec<String>| if v.is_empty() { "- nessuno".to_string() } else { v.join("\n") };
+    ps.hide(&format!(
+        "Avvisi dell'orario:\n{}\n\nRegole dei docenti coinvolti:\n{}\n\nDocenti coinvolti:\n{}\n\nRimedi già verificati dal programma (una regola alleggerita e l'orario ricalcolato):\n{}\n\nOrari delle lezioni:\n{}",
+        none(&warnings),
+        none(&rules),
+        none(&hours),
+        none(&remedies),
+        bells(p, "")
+    ))
+}
+
+/// The request for the explanation, the answer in `lang` ("it" or "en").
+pub fn explain_body(sent: &str, lang: &str, model: &str) -> Value {
+    let lang = if lang == "en" { "Write the answer in English." } else { "Scrivi la risposta in italiano." };
+    request(model, &format!("{SYSTEM_EXPLAIN}\n\n{lang}"), sent, "spiegazione", explain_schema())
+}
+
+/// The explanation with names in place of codes.
+pub fn explain_answer(ps: &Pseudonyms, answer: &Value) -> Value {
+    let s = |v: &Value| ps.restore(v.as_str().unwrap_or_default().trim());
+    let items: Vec<Value> = answer.get("items").and_then(Value::as_array).cloned().unwrap_or_default().iter().map(|i| json!({ "warning": s(&i["warning"]), "why": s(&i["why"]), "advice": s(&i["advice"]) })).collect();
+    json!({ "summary": s(&answer["summary"]), "items": items })
+}
+
 /// Calls OpenRouter.
 pub fn ask(url: &str, key: &str, body: &Value) -> Result<Value> {
     let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(90))).http_status_as_error(false).build().into();

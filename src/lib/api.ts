@@ -203,6 +203,37 @@ export interface Version extends VersionRow {
   timetable: Timetable;
   report: Report;
 }
+/** A remedy found for the warnings: a rule one step lighter (or none: the same rules, solved
+ *  again), with the warnings before and after; its timetable stays in the backend. */
+export interface Remedy {
+  constraint: string | null;
+  rule: Text | null;
+  from: Weight | null;
+  to: Weight | null;
+  before: Counts;
+  after: Counts;
+  moved: number;
+  solved: Text[];
+  added: Text[];
+}
+
+export interface RemedyStatus {
+  running: boolean;
+  year: number | null;
+  done: number;
+  total: number;
+  cancelled: boolean;
+  error: Text | null;
+  found: Remedy[];
+}
+
+export interface Explanation {
+  summary: string;
+  items: { warning: string; why: string; advice: string }[];
+  sent: string;
+  model: string;
+}
+
 /** The requests of many teachers at once, by teacher (`exists`: the data already have the rule). */
 export interface BatchAnswer {
   requests: { teacher: string; name: string; quote: string; rules: (RuleProposal & { exists: boolean })[]; unsupported: string }[];
@@ -244,6 +275,11 @@ export const api = {
   substitute: (year: number, teacher: string, name: string, from: string, keepRules: boolean) => call<{ teacher: string; school: School }>("substitute", { year, teacher, name, from, keepRules }),
   aiStatus: () => call<{ configured: boolean; model: string; models: { id: string; name: string }[] }>("ai_status"),
   aiKeySet: (key: string | null) => call<null>("ai_key_set", { key }),
+  remediesStart: (year: number, draft: number | null, seconds?: number) => call<null>("remedies_start", { year, draft, seconds }),
+  remediesStatus: () => call<RemedyStatus>("remedies_status"),
+  remediesCancel: () => call<null>("remedies_cancel"),
+  remediesApply: (year: number, index: number) => call<{ draft: number }>("remedies_apply", { year, index }),
+  aiExplain: (year: number, draft: number | null, lang: string, model: string) => call<Explanation>("ai_explain", { year, draft, lang, model: model || null }),
   aiRulesBatch: (year: number, text: string, model: string) => call<BatchAnswer>("ai_rules_batch", { year, text, model: model || null }),
   aiRules: (year: number, teacher: string, text: string, model: string) => call<{ rules: RuleProposal[]; unsupported: string; sent: string; model: string }>("ai_rules", { year, teacher, text, model: model || null }),
   generateStart: (year: number, count: number, seconds: number, keep = false) => call<null>("generate_start", { year, count, seconds, keep }),
