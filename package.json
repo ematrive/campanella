@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "tauri": "tauri",
+    "tauri": "node scripts/fetch-sat-runner.mjs && tauri",
     "sat-runner": "node scripts/fetch-sat-runner.mjs",
     "test:uc": "playwright test",
     "test:uc:en": "LANG_UI=en playwright test",

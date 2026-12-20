@@ -20,7 +20,7 @@ different towns). Desktop app for Mac and Windows.
 
 ```bash
 pnpm install
-pnpm sat-runner                 # CP-SAT (OR-Tools) in src-tauri/binaries/, needed to compile the app
+pnpm sat-runner                 # CP-SAT (OR-Tools) in src-tauri/binaries/ (pnpm tauri does it too if missing)
 pnpm tauri dev                  # the app (OPENROUTER_API_KEY from .env, dev builds only; or Settings)
 cargo test --workspace          # core, backend, app
 cargo build -p campanella-app --bin campanella-e2e && pnpm test:uc   # use cases (Playwright)
