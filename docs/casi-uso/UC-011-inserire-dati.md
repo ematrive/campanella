@@ -29,6 +29,7 @@ L'utente prepara i dati dell'anno nella scheda «Dati».
 ## Scenari alternativi
 - **A1 — Copiare le materie da un'altra classe**: la nuova classe parte con le stesse materie e gli stessi docenti; le ore assegnate dei docenti salgono, e il riepilogo segnala chi supera le sue ore di servizio.
 - **A2 — Eliminare una classe**: dopo la conferma spariscono anche le sue materie.
+- **A3 — Spazi condivisi**: in «Spazi e spostamenti» si aggiunge una palestra; con un solo plesso non ci sono tempi di viaggio da indicare.
 - **E1 — Lezioni scritte male** («2+x»): l'app spiega come si scrivono e non salva.
 - **E2 — Ore che si sovrappongono** nella campanella: l'app lo dice e non salva.
 

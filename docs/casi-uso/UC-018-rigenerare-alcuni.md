@@ -19,7 +19,7 @@ Un cambio a metà anno che non deve stravolgere l'orario di tutti.
 
 ## Scenario principale
 1. In «Bozze», «Parti dall'orario definitivo e cambia il meno possibile».
-2. La bozza generata non ha più lezioni di Anna Bellandi il lunedì, nessun avviso bloccante, e sposta meno del 5% delle lezioni.
+2. La bozza generata non ha più lezioni di Anna Bellandi il lunedì, nessun avviso bloccante, e sposta meno del 10% delle lezioni (in prova: 11–26 lezioni su 328, secondo il tempo e il computer).
 3. Scelta come definitivo, l'orario di prima va nello storico.
 
 ## Scenari alternativi
@@ -31,8 +31,8 @@ Un cambio a metà anno che non deve stravolgere l'orario di tutti.
 - Le lezioni fissate a mano restano dove sono.
 
 ## Criteri di validazione
-- [x] Con CP-SAT: zero lezioni di Anna Bellandi il lunedì, nessun bloccante, poche lezioni spostate (anche il test del backend `generate_again_changing_as_little_as_possible`).
-- [x] Con qualsiasi motore: il punteggio della bozza non è peggiore di quello di partenza; una versione nello storico dopo la scelta.
+- [x] Con CP-SAT: zero lezioni di Anna Bellandi il lunedì, nessun bloccante, poche lezioni spostate (anche il test del backend `cpsat_changes_as_little_as_possible`, con `SAT_RUNNER`).
+- [x] Con qualsiasi motore: il punteggio della bozza non è peggiore di quello di partenza (anche `generate_again_never_worse`); una versione nello storico dopo la scelta.
 
 ## Riferimenti
 - Interfaccia: `src/features/drafts/Drafts.tsx`

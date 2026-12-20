@@ -31,6 +31,10 @@ fn sat_runner() -> Option<PathBuf> {
 }
 
 pub fn run() {
+    // Development only: the OpenRouter key can come from a `.env` file (OPENROUTER_API_KEY) in
+    // the project folder. The released app reads the key from the keychain only.
+    #[cfg(debug_assertions)]
+    let _ = dotenvy::dotenv();
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())

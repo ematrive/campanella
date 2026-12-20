@@ -91,6 +91,15 @@ test("UC-011 Inserire i dati: plessi, docenti, classi, materie", async ({ page, 
     const y = await app.call<{ problem: { activities: unknown[] } }>("year", { id: (await app.call<{ years: { id: number }[] }>("school")).years[0].id });
     expect(y.problem.activities.length).toBe(2);
   });
+  await test.step("A3. Spazi condivisi: una palestra; con un solo plesso niente spostamenti", async () => {
+    await page.locator("[data-part='spaces']").click();
+    await page.getByLabel(T("Nuovo spazio")).fill("Palestra");
+    await page.getByLabel(T("Nuovo spazio")).press("Enter");
+    await expect(page.locator("[data-resources] li")).toHaveCount(1);
+    await expect(page.getByText(T("Con un solo plesso non ci sono spostamenti."))).toBeVisible();
+    const y = await app.call<{ problem: { resources: { name: string }[] } }>("year", { id: (await app.call<{ years: { id: number }[] }>("school")).years[0].id });
+    expect(y.problem.resources.map((r) => r.name)).toEqual(["Palestra"]);
+  });
   await test.step("E1. Lezioni scritte male: l'app lo dice e non salva", async () => {
     await page.locator("[data-part='subjects']").click();
     await page.getByRole("button", { name: T("Nuova materia") }).click();
