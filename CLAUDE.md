@@ -24,7 +24,8 @@ Piano del progetto: `docs/piano.md` (decisioni, risultati della prova dei motori
   (`Rule`), in `eval.rs` e in `formulate.rs`, con un caso nel test.
 - **Motori.** CP-SAT (OR-Tools) come programma separato `sat_runner` (`engines/cpsat.rs`, modello
   in formato testo); Pumpkin (Rust puro) per i test che non hanno OR-Tools. Il test con CP-SAT è
-  `#[ignore]`: `SAT_RUNNER=/percorso/sat_runner cargo test --release -- --ignored`.
+  `#[ignore]`: `SAT_RUNNER=/percorso/sat_runner cargo test --release -- --ignored --test-threads=1` (uno alla
+  volta: ognuno usa tutti i core).
 - **Giornata dell'insegnante** sulla griglia del suo plesso principale (`Grid::axis`): le ore degli
   altri plessi si allineano per orario, non per numero d'ora.
 - **Ogni funzione nuova arriva con** il suo caso d'uso (`docs/casi-uso/UC-NNN-*.md`, modello in

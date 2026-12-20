@@ -35,7 +35,7 @@ jobs:
       - name: Rust (nucleo, backend, app)
         run: cargo test --workspace
       - name: CP-SAT sulla scuola di esempio
-        run: cargo test --release -p orario-core -p campanella-app -- --ignored
+        run: cargo test --release -p orario-core -p campanella-app -- --ignored --test-threads=1
       # The real app starts (Tauri, plugins, configuration), finds sat_runner next to itself and
       # solves a tiny model with it, then quits (CAMPANELLA_SMOKE).
       - name: Avvio dell'app
@@ -80,7 +80,7 @@ jobs:
       - name: Rust (nucleo e backend)
         run: cargo test -p orario-core -p campanella-app
       - name: CP-SAT sulla scuola di esempio
-        run: cargo test --release -p orario-core -p campanella-app -- --ignored
+        run: cargo test --release -p orario-core -p campanella-app -- --ignored --test-threads=1
       - name: Avvio dell'app
         shell: bash
         run: |
